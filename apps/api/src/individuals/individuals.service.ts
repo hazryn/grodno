@@ -104,7 +104,35 @@ export class IndividualsService {
       hasParents: indi.hasParents,
       childCount: indi.childCount,
       isLiving: indi.isLiving,
+      hasAccount: false, // uzupełniane wsadowo w markAccounts (jedno zapytanie na payload)
     };
+  }
+
+  /** Zbiera wszystkie karty z bundla (self, rodzice, małżonek, dzieci, rodzeństwo, unie). */
+  private bundleCards(b: Bundle): PersonCard[] {
+    const cards: PersonCard[] = [b.self];
+    if (b.father) cards.push(b.father);
+    if (b.mother) cards.push(b.mother);
+    if (b.spouse) cards.push(b.spouse);
+    cards.push(...b.children);
+    if (b.siblings) cards.push(...b.siblings);
+    for (const u of b.unions) {
+      if (u.spouse) cards.push(u.spouse);
+      cards.push(...u.children);
+    }
+    return cards;
+  }
+
+  /** Ustawia hasAccount na kartach — JEDNO zapytanie o aktywne konta dla podanych osób. */
+  private async markAccounts(cards: PersonCard[]): Promise<void> {
+    const ids = [...new Set(cards.map((c) => c.id))];
+    if (!ids.length) return;
+    const holders = await this.userRepo.find({
+      where: { individualId: In(ids), isActive: true },
+      select: ['individualId'],
+    });
+    const set = new Set(holders.map((h) => h.individualId));
+    for (const c of cards) if (set.has(c.id)) c.hasAccount = true;
   }
 
   private async loadIndi(id: string | null): Promise<Individual | null> {
@@ -279,6 +307,7 @@ export class IndividualsService {
     const indi = await this.indiRepo.findOne({ where: { id } });
     if (!indi) throw new NotFoundException(`Osoba ${id} nie istnieje`);
     const { bundle } = await this.buildBundle(indi, true, locale);
+    await this.markAccounts(this.bundleCards(bundle));
     return bundle;
   }
 
@@ -329,6 +358,10 @@ export class IndividualsService {
         await collect(uncle, 0, 2, false);
       }
     }
+
+    const allCards: PersonCard[] = [];
+    for (const bundle of map.values()) allCards.push(...this.bundleCards(bundle));
+    await this.markAccounts(allCards);
 
     return { focal: focal.id, bundles: [...map.values()] };
   }
@@ -997,7 +1030,9 @@ export class IndividualsService {
         order: { primaryName: 'ASC' },
         take,
       });
-      return rows.map((r) => this.toCard(r, locale));
+      const cards = rows.map((r) => this.toCard(r, locale));
+      await this.markAccounts(cards);
+      return cards;
     }
     // Szukaj po nazwisku głównym ORAZ po wariantach w jsonb `names`
     // (po ślubie, panieńskie, aka) — match po pełnej nazwie lub samym nazwisku.
@@ -1014,6 +1049,8 @@ export class IndividualsService {
       .orderBy('i.primaryName', 'ASC')
       .take(take)
       .getMany();
-    return rows.map((r) => this.toCard(r, locale));
+    const cards = rows.map((r) => this.toCard(r, locale));
+    await this.markAccounts(cards);
+    return cards;
   }
 }

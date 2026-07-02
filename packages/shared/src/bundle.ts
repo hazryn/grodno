@@ -40,6 +40,8 @@ export interface PersonCard {
   childCount: number;
   /** Czy żyjący — front może chcieć inaczej oznaczyć (prywatność). */
   isLiving: boolean;
+  /** Czy osoba ma aktywne konto w aplikacji → znacznik na drzewie + czat z poziomu drzewa. */
+  hasAccount: boolean;
 }
 
 /** Jedna osoba + jeden skok relacji. */

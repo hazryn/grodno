@@ -16,6 +16,7 @@ const emit = defineEmits<{
   (e: 'expand-down', id: string): void;
   (e: 'add-parent', payload: { forId: string; slot: 'father' | 'mother' }): void;
   (e: 'add-relative', payload: { id: string; name: string; x: number; y: number }): void;
+  (e: 'message', id: string): void;
 }>();
 
 const viewport = ref<HTMLElement | null>(null);
@@ -249,10 +250,24 @@ function roleRing(node: PositionedNode): string {
             <div class="truncate text-[11px] leading-tight text-slate-500">
               {{ node.card.lifespan || '—' }}
             </div>
-            <div v-if="node.card.birthplace" class="truncate text-[11px] leading-tight text-slate-400">
+            <div v-if="node.card.birthplace" class="truncate pr-6 text-[11px] leading-tight text-slate-400">
               ⌖ {{ node.card.birthplace }}
             </div>
           </div>
+
+          <!-- znacznik „ma konto" w prawym dolnym rogu kafelka → klik = czat -->
+          <button
+            v-if="node.card.hasAccount"
+            class="absolute bottom-1.5 right-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow ring-2 ring-white transition hover:bg-emerald-600"
+            title="Ma konto — napisz wiadomość"
+            aria-label="Ma konto — napisz wiadomość"
+            @click.stop="emit('message', node.card.id)"
+            @dblclick.stop
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" class="h-3.5 w-3.5">
+              <path d="M4.5 3.75A2.25 2.25 0 0 0 2.25 6v9a2.25 2.25 0 0 0 2.25 2.25h2.086l3.164 3.164a.75.75 0 0 0 1.28-.53V17.25h5.22A2.25 2.25 0 0 0 21.75 15V6a2.25 2.25 0 0 0-2.25-2.25h-15Z" />
+            </svg>
+          </button>
         </div>
 
         <!-- dół: rozwiń dzieci (gdy są ukryte) + „dodaj krewnego" (na hover) -->

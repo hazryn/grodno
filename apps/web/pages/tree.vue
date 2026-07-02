@@ -11,7 +11,7 @@ const route = useRoute();
 const router = useRouter();
 const config = useRuntimeConfig();
 const { user } = useAuth();
-const { totalUnread: unreadChat, toggleSheet: toggleChat } = useChat();
+const { totalUnread: unreadChat, toggleSheet: toggleChat, openDirectByIndividual } = useChat();
 const graph = new TreeGraph();
 const layout = shallowRef<TreeLayout>({ nodes: [], links: [], width: 0, height: 0 });
 const focalId = ref('');
@@ -110,6 +110,16 @@ function onAddRelative(label: string) {
   const who = addMenu.value?.name ?? 'osoby';
   addMenu.value = null;
   showToast(t('tree.toastAddRelative', { label, name: who }));
+}
+
+/** Znacznik „ma konto" na karcie → otwórz czat z tą osobą. */
+async function onMessage(id: string) {
+  try {
+    const ok = await openDirectByIndividual(id);
+    if (!ok) showToast(t('chat.notContactable'));
+  } catch {
+    showToast(t('chat.notContactable'));
+  }
 }
 
 onMounted(async () => {
@@ -215,6 +225,7 @@ async function onPersonChanged(id: string) {
         @expand-down="expandDown"
         @add-parent="onAddParent"
         @add-relative="openAddMenu"
+        @message="onMessage"
       />
 
       <!-- legenda -->

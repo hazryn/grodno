@@ -2,15 +2,17 @@ import { createHash, createHmac } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 
 /**
- * Presigned URL-e do MinIO/S3 (prywatny bucket). Podpis AWS SigV4 liczony lokalnie
- * (Node crypto) — synchronicznie i bez sieci, więc bez zależności i bez async w toCard.
+ * Presigned URL-e do MinIO/S3 (prywatny bucket). Podpis AWS SigV4 liczony lokalnie (Node crypto), synchronicznie i bez sieci, więc bez zależności i bez async w toCard.
  * URL-e cache'owane per klucz (stabilne między żądaniami → cache przeglądarki działa).
+ * Zapis (PUT/DELETE) idzie na MINIO_ENDPOINT, bo w dockerze publiczny host (localhost:5203) z kontenera API nie istnieje; bez tej zmiennej zapis idzie na host publiczny (API uruchomione na hoście).
  */
 @Injectable()
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
   private readonly scheme: string;
-  private readonly host: string; // np. localhost:5203 — host, którego użyje przeglądarka
+  private readonly host: string; // np. localhost:5203, host, którego użyje przeglądarka
+  private readonly apiScheme: string;
+  private readonly apiHost: string; // host MinIO osiągalny z API (np. minio:9000 w dockerze)
   private readonly bucket: string;
   private readonly access: string;
   private readonly secret: string;
@@ -23,6 +25,9 @@ export class MediaService {
     const u = new URL(base);
     this.scheme = u.protocol.replace(':', '');
     this.host = u.host;
+    const api = process.env.MINIO_ENDPOINT ? new URL(process.env.MINIO_ENDPOINT) : u;
+    this.apiScheme = api.protocol.replace(':', '');
+    this.apiHost = api.host;
     this.bucket = u.pathname.replace(/^\/+/, '').split('/')[0] || 'rodno-media';
     this.access = process.env.MINIO_ACCESS_KEY ?? 'rodno';
     this.secret = process.env.MINIO_SECRET_KEY ?? 'rodno12345';
@@ -61,7 +66,7 @@ export class MediaService {
     body: Buffer | null,
     contentType: string | null,
   ): Promise<void> {
-    const url = `${this.scheme}://${this.host}/${this.bucket}/${this.enc(key, true)}`;
+    const url = `${this.apiScheme}://${this.apiHost}/${this.bucket}/${this.enc(key, true)}`;
     const headers = this.signedHeaders(method, key, body, contentType);
     const res = await fetch(url, {
       method,
@@ -98,7 +103,7 @@ export class MediaService {
 
     // nagłówki kanoniczne (posortowane po nazwie, lowercase)
     const headerPairs: Array<[string, string]> = [
-      ['host', this.host],
+      ['host', this.apiHost],
       ['x-amz-content-sha256', payloadHash],
       ['x-amz-date', amzDate],
     ];

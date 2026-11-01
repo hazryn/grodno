@@ -1,4 +1,4 @@
-# Rodno — cały lokalny stack jednym poleceniem:  docker compose up
+# Rodno: cały lokalny stack jednym poleceniem:  docker compose up
 # Porty 52+ (bez konfliktów): web 5200, API 5201, Postgres 5202.
 # (Sam Postgres do pracy z `pnpm dev`:  docker compose up -d postgres)
 services:
@@ -50,7 +50,7 @@ services:
       WEB_ORIGIN: http://localhost:5200
       # Bazowy adres frontu do linków w mailach (widziany z przeglądarki użytkownika).
       APP_PUBLIC_URL: http://localhost:5200
-      # Branding maili (open source — podmień pod swoją rodzinę).
+      # Branding maili (open source, podmień pod swoją rodzinę).
       APP_NAME: Rodno
       FAMILY_NAME: Szejna
       # SMTP → Mailhog (UI na http://localhost:5206). Powiadomienia o prośbach do admina.
@@ -65,10 +65,12 @@ services:
       GEDCOM_PATH: /data/szejna.ged
       # Publiczny bazowy URL mediów (widziany z przeglądarki) → MinIO.
       MEDIA_PUBLIC_BASE: http://localhost:5203/rodno-media
-      # Poświadczenia do podpisu presigned URL (SigV4) — bucket jest prywatny.
+      # Poświadczenia do podpisu presigned URL (SigV4), bucket jest prywatny.
       MINIO_ACCESS_KEY: rodno
       MINIO_SECRET_KEY: rodno12345
       MINIO_REGION: us-east-1
+      # Zapis mediów (avatar, galeria, czat) z wnętrza sieci kontenerów; localhost:5203 z kontenera API nie istnieje.
+      MINIO_ENDPOINT: http://minio:9000
     volumes:
       - ./data:/data:ro
       # Hot reload: źródło z hosta, node_modules zostają z obrazu (anon volumes).
@@ -94,12 +96,11 @@ services:
       PORT: "5200"
       # Adres API widziany z PRZEGLĄDARKI (fetch jest po stronie klienta) → localhost:5201.
       NUXT_PUBLIC_API_BASE: http://localhost:5201/api
-      # Adres API widziany z SSR (wewnątrz sieci kontenerów) → serwis „api”. Bez tego SSR
-      # bije w localhost:5201 (czyli sam web) i /auth/me pada → wylogowanie przy każdym reloadzie.
+      # Adres API widziany z SSR (wewnątrz sieci kontenerów) → serwis „api”. Bez tego SSR bije w localhost:5201 (czyli sam web) i /auth/me pada → wylogowanie przy każdym reloadzie.
       NUXT_API_BASE_SERVER: http://api:5201/api
       # Slug drzewa ładowanego po zalogowaniu (musi istnieć w bazie).
       NUXT_PUBLIC_TREE_NAME: szejna
-      # Treści strony publicznej (open source — podmień pod swoją rodzinę).
+      # Treści strony publicznej (open source, podmień pod swoją rodzinę).
       NUXT_PUBLIC_APP_TITLE: Rodno
       NUXT_PUBLIC_FAMILY_NAME: Szejna
       NUXT_PUBLIC_TAGLINE: Drzewo genealogiczne rodziny Szejna
@@ -115,7 +116,7 @@ services:
     ports:
       - "5200:5200"
 
-  # Mailhog — przechwytuje maile w dev (link weryfikacyjny, reset hasła, powiadomienia).
+  # Mailhog: przechwytuje maile w dev (link weryfikacyjny, reset hasła, powiadomienia).
   # SMTP na 5205 (kontener 1025), UI na http://localhost:5206 (kontener 8025).
   mailhog:
     image: mailhog/mailhog:latest
@@ -125,8 +126,7 @@ services:
       - "5205:1025"
       - "5206:8025"
 
-  # MinIO — storage S3-compatible na media (spec §9). Bucket publiczny do odczytu,
-  # żeby przeglądarka mogła pobrać zdjęcia bez podpisów.
+  # MinIO: storage S3-compatible na media (spec §9). Bucket publiczny do odczytu, żeby przeglądarka mogła pobrać zdjęcia bez podpisów.
   minio:
     image: minio/minio:latest
     container_name: rodno-minio
@@ -155,7 +155,7 @@ services:
       mc mb -p local/rodno-media || true;
       mc anonymous set none local/rodno-media || true;
       mc mirror --overwrite --quiet /media local/rodno-media;
-      echo 'media wgrane do MinIO (bucket prywatny — dostęp tylko presigned)';
+      echo 'media wgrane do MinIO (bucket prywatny, dostęp tylko presigned)';
       "
     restart: "no"
 

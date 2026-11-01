@@ -8,7 +8,31 @@ const api = useApi();
 const q = ref('');
 const results = ref<PersonCard[]>([]);
 const open = ref(false);
+const root = ref<HTMLElement | null>(null);
 let timer: ReturnType<typeof setTimeout> | null = null;
+
+// Klik/tap poza polem (także złapanie tła drzewa do przesuwania) albo Esc zamyka wyniki. pointerdown, bo przy przeciąganiu palcem mousedown nie przychodzi.
+function onDocDown(e: PointerEvent): void {
+  if (root.value && !root.value.contains(e.target as Node)) open.value = false;
+}
+function onKey(e: KeyboardEvent): void {
+  if (e.key === 'Escape') open.value = false;
+}
+watch(open, (isOpen) => {
+  if (!import.meta.client) return;
+  if (isOpen) {
+    document.addEventListener('pointerdown', onDocDown);
+    document.addEventListener('keydown', onKey);
+  } else {
+    document.removeEventListener('pointerdown', onDocDown);
+    document.removeEventListener('keydown', onKey);
+  }
+});
+onBeforeUnmount(() => {
+  if (!import.meta.client) return;
+  document.removeEventListener('pointerdown', onDocDown);
+  document.removeEventListener('keydown', onKey);
+});
 
 watch(q, (value) => {
   if (timer) clearTimeout(timer);
@@ -32,7 +56,7 @@ function pick(id: string) {
 </script>
 
 <template>
-  <div class="relative w-72">
+  <div ref="root" class="relative w-full">
     <input
       v-model="q"
       type="text"
@@ -42,20 +66,20 @@ function pick(id: string) {
     />
     <div
       v-if="open && results.length"
-      class="absolute z-20 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl"
+      class="absolute z-20 mt-1 max-h-96 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl"
     >
       <button
         v-for="r in results"
         :key="r.id"
-        class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50"
+        class="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-slate-50"
         @click="pick(r.id)"
       >
-        <span
-          class="h-2 w-2 shrink-0 rounded-full"
-          :class="r.sex === 'M' ? 'bg-sky-400' : r.sex === 'F' ? 'bg-pink-400' : 'bg-slate-400'"
-        ></span>
-        <span class="min-w-0 flex-1 truncate text-sm text-slate-700">{{ r.displayName || r.name }}</span>
-        <span class="shrink-0 text-xs text-slate-400">{{ r.lifespan || '' }}</span>
+        <ChatAvatar :photo-url="r.photoUrl" :name="r.displayName || r.name" :sex="r.sex" />
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium text-slate-700">{{ r.displayName || r.name }}</span>
+          <span v-if="r.lifespan" class="block truncate text-xs text-slate-500">{{ r.lifespan }}</span>
+          <span v-if="r.birthplace" class="block truncate text-[11px] text-slate-400">⌖ {{ r.birthplace }}</span>
+        </span>
       </button>
     </div>
     <div

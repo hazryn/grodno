@@ -39,7 +39,7 @@ async function focusOn(id: string, deep = false) {
   // Centruj na osobie DOPIERO po przebudowie layoutu (na nowej pozycji focal-a).
   await nextTick();
   treeRef.value?.centerOnFocal();
-  // Zapisz aktywną osobę w URL (?p=id) — F5 nie resetuje widoku.
+  // Zapisz aktywną osobę w URL (?p=id), żeby F5 nie resetował widoku.
   if (route.query.p !== id) router.replace({ query: { ...route.query, p: id } });
 }
 
@@ -100,7 +100,7 @@ async function openAddMenu(p: { id: string; name: string; x: number; y: number }
       graph.ingestBundle(await api.bundle(p.id));
       info = graph.parentInfo(p.id);
     } catch {
-      /* ignoruj — pokaż menu bez wyszarzeń */
+      /* ignoruj: pokaż menu bez wyszarzeń */
     }
   }
   addMenu.value = { ...p, hasFather: info.hasFather, hasMother: info.hasMother };
@@ -152,13 +152,13 @@ function onRecenter(id: string) {
   focusOn(id, true);
 }
 
-/** Po edycji osoby — odśwież jej kafelek (imię/avatar/lifespan) w drzewie. */
+/** Po edycji osoby odśwież jej kafelek (imię/avatar/lifespan) w drzewie. */
 async function onPersonChanged(id: string) {
   try {
     graph.ingestBundle(await api.bundle(id));
     relayout();
   } catch {
-    /* ignoruj — kafelek odświeży się przy następnym dociągnięciu */
+    /* ignoruj: kafelek odświeży się przy następnym dociągnięciu */
   }
 }
 
@@ -176,7 +176,7 @@ async function onPersonChanged(id: string) {
           {{ $t('tree.treeLabel', { name: familyName || tree.name }) }} · {{ $t('common.peopleCount', tree.individualCount, { n: tree.individualCount }) }}
         </span>
       </div>
-      <div class="flex-none">
+      <div class="w-[28rem] min-w-0 shrink">
         <SearchBox v-if="tree" :tree-id="tree.id" @select="(id) => focusOn(id, true)" />
       </div>
       <div class="flex flex-1 items-center justify-end gap-2">

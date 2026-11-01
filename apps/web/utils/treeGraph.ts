@@ -7,16 +7,13 @@ interface GraphUnion {
 }
 
 /**
- * Silnik drzewa Rodno — część "layout" (spec §11: layout odseparowany od renderera).
+ * Silnik drzewa Rodno, część "layout" (spec §11: layout odseparowany od renderera).
  * Widok rodzinny wokół focal-a:
- *   • w dół: las potomków zakorzeniony na pokoleniu RODZICÓW — rodzice (para obok siebie)
- *     + ich rodzeństwo (wujowie/ciotki) z małżonkami; niżej focal + rodzeństwo + kuzyni
- *     (z małżonkami) i ich dzieci,
- *   • w górę: pedigree przodków — każda PARA obok siebie, pokolenia rozsuwane na szerokość,
+ *   • w dół: las potomków zakorzeniony na pokoleniu RODZICÓW: rodzice (para obok siebie) + ich rodzeństwo (wujowie/ciotki) z małżonkami; niżej focal + rodzeństwo + kuzyni (z małżonkami) i ich dzieci,
+ *   • w górę: pedigree przodków, każda PARA obok siebie, pokolenia rozsuwane na szerokość,
  *   • placeholdery „+ Ojciec / + Matka" nad osobami bez rodziców w drzewie (jak MyHeritage).
  *
- * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka),
- * potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie.
+ * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka), potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie.
  */
 
 export const CARD_W = 210;
@@ -140,7 +137,7 @@ export class TreeGraph {
     return this.cards.has(id);
   }
 
-  /** Czy znamy rodziców osoby (bundle wczytany) i czy ma ojca/matkę — do menu „dodaj". */
+  /** Czy znamy rodziców osoby (bundle wczytany) i czy ma ojca/matkę (do menu „dodaj"). */
   parentInfo(id: string): { known: boolean; hasFather: boolean; hasMother: boolean } {
     const rel = this.parents.get(id);
     if (!rel) return { known: false, hasFather: false, hasMother: false };
@@ -172,9 +169,8 @@ export class TreeGraph {
 
   layout(focalId: string): TreeLayout {
     const pos = new Map<string, PositionedNode>();
-    // Relacja dziecko→para wprost z lasu potomków — działa też dla liści,
-    // których własny bundle nie został pobrany (this.parents ich nie zna).
-    const kidParents = new Map<string, { p1: string; p2: string | null }>();
+    // Relacja dziecko→para wprost z lasu potomków (działa też dla liści, których własny bundle nie został pobrany, więc this.parents ich nie zna). `dropX` = zaplanowany punkt zejścia kreski do dzieci (środek ich bloku).
+    const kidParents = new Map<string, { p1: string; p2: string | null; dropX: number }>();
     if (!this.cards.has(focalId)) {
       return { nodes: [], links: [], placeholders: [], width: 0, height: 0 };
     }
@@ -229,15 +225,12 @@ export class TreeGraph {
         ? 0
         : kids.reduce((a, k) => a + measureD(k), 0) + H_GAP * (kids.length - 1);
 
-    // Geometria węzła względem lewej krawędzi karty osoby (=0). Para = jednostka.
-    // Prawy związek rośnie w prawo, lewy w lewo. Gdy OBA związki mają dzieci, rozsuwamy
-    // małżonków o szerokość dzieci, by grupy dzieci spotykały się na środku osoby (bez nakładania).
+    // Geometria węzła względem lewej krawędzi karty osoby (=0). Para = jednostka. Prawy związek rośnie w prawo, lewy w lewo. Gdy OBA związki mają dzieci, rozsuwamy małżonków o szerokość dzieci, by grupy dzieci spotykały się na środku osoby (bez nakładania).
     const nodeGeom = (n: DNode) => {
       const pc = CARD_W / 2;
       const rkw = n.right ? sumKids(n.right.kids) : 0;
       const lkw = n.left ? sumKids(n.left.kids) : 0;
-      // Gdy OBA związki mają dzieci: blok dzieci idzie z boku osoby, a małżonek jest
-      // wyśrodkowany NAD swoimi dziećmi (blisko kreski w dół) — grupy się nie nakładają.
+      // Gdy OBA związki mają dzieci: blok dzieci idzie z boku osoby, a małżonek jest wyśrodkowany NAD swoimi dziećmi (blisko kreski w dół), więc grupy się nie nakładają.
       const bothKids = rkw > 0 && lkw > 0;
       let right = CARD_W;
       let left = 0;
@@ -323,8 +316,9 @@ export class TreeGraph {
           rightmost = Math.max(rightmost, rsX + CARD_W);
         }
         if (g.rightCenter !== null) {
-          for (const k of n.right.kids) kidParents.set(k.id, { p1: n.id, p2: n.right.spouseId });
-          placeKids(n.right.kids, personX + g.rightCenter, depth + 1);
+          const dropX = personX + g.rightCenter;
+          for (const k of n.right.kids) kidParents.set(k.id, { p1: n.id, p2: n.right.spouseId, dropX });
+          placeKids(n.right.kids, dropX, depth + 1);
         }
       }
       if (n.left) {
@@ -333,8 +327,9 @@ export class TreeGraph {
           pos.set(n.left.spouseId, { card: this.cards.get(n.left.spouseId)!, x: lsX, y, role: 'spouse' });
         }
         if (g.leftCenter !== null) {
-          for (const k of n.left.kids) kidParents.set(k.id, { p1: n.id, p2: n.left.spouseId });
-          placeKids(n.left.kids, personX + g.leftCenter, depth + 1);
+          const dropX = personX + g.leftCenter;
+          for (const k of n.left.kids) kidParents.set(k.id, { p1: n.id, p2: n.left.spouseId, dropX });
+          placeKids(n.left.kids, dropX, depth + 1);
         }
       }
       for (const exId of n.extras) {
@@ -431,10 +426,11 @@ export class TreeGraph {
     const links: TreeLink[] = [];
     const cx = (n: PositionedNode) => n.x + CARD_W / 2;
 
-    // Łączniki dziecko → rodzice. Grupujemy po parze rodziców: gdy rodzice OBOK siebie,
-    // kreska od środka linii pary; gdy DALEKO (wiele związków), od kolorowej linii pary
-    // nad środkiem dzieci (nie spod małżonka). Pojedynczy rodzic → spod niego.
-    const families = new Map<string, { aId: string | null; bId: string | null; kids: PositionedNode[] }>();
+    // Łączniki dziecko → rodzice. Grupujemy po parze rodziców. Dzieci z lasu potomków schodzą z punktu zaplanowanego w layoucie (środek bloku dzieci; przy wielu związkach to punkt na kolorowej linii pary tuż obok małżonka). Bez planu: rodzice OBOK siebie → środek linii pary, DALEKO → punkt na linii nad środkiem dzieci. Pojedynczy rodzic → spod niego.
+    const families = new Map<
+      string,
+      { aId: string | null; bId: string | null; dropX: number | null; kids: PositionedNode[] }
+    >();
     for (const [childId, c] of pos) {
       // Najpierw las (zna każde umieszczone dziecko), potem fallback na bundle (strona pedigree).
       const fp = kidParents.get(childId);
@@ -447,7 +443,7 @@ export class TreeGraph {
       const key = [aId ?? '', bId ?? ''].sort().join('|'); // kolejność rodziców bez znaczenia
       let g = families.get(key);
       if (!g) {
-        g = { aId, bId, kids: [] };
+        g = { aId, bId, dropX: fp && aId && bId ? fp.dropX : null, kids: [] };
         families.set(key, g);
       }
       g.kids.push(c);
@@ -459,7 +455,9 @@ export class TreeGraph {
       let y2: number;
       if (a && b) {
         y2 = Math.min(a.y, b.y) + CARD_H / 2; // wysokość linii pary
-        if (Math.abs(a.x - b.x) <= CARD_W + 3 * SPOUSE_GAP) {
+        if (g.dropX !== null) {
+          x2 = g.dropX; // punkt z layoutu, zawsze na linii pary
+        } else if (Math.abs(a.x - b.x) <= CARD_W + 3 * SPOUSE_GAP) {
           x2 = (cx(a) + cx(b)) / 2; // para obok siebie → środek pary
         } else {
           const kc = (Math.min(...g.kids.map(cx)) + Math.max(...g.kids.map(cx))) / 2;
@@ -473,7 +471,7 @@ export class TreeGraph {
       for (const c of g.kids) links.push({ x1: cx(c), y1: c.y, x2, y2, kind: 'parent' });
     }
 
-    // Linie par — ciągłe, kolor wg typu związku. Po jednej dla KAŻDEGO związku osoby.
+    // Linie par: ciągłe, kolor wg typu związku. Po jednej dla KAŻDEGO związku osoby.
     const spouseSeen = new Set<string>();
     for (const [id] of pos) {
       for (const u of this.unions.get(id) ?? []) {
@@ -503,7 +501,7 @@ export class TreeGraph {
     const PH_H = 44;
     const PH_DY = 64;
     for (const [id, node] of pos) {
-      // Tylko linia krwi — bez wżenionych małżonków (ich drzewo i tak ukryte).
+      // Tylko linia krwi, bez wżenionych małżonków (ich drzewo i tak ukryte).
       if (node.role === 'spouse') continue;
       if (node.card.hasParents) continue;
       const y = node.y - PH_DY;

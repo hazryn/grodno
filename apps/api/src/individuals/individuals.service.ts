@@ -532,6 +532,7 @@ export class IndividualsService {
       filename: m.filename,
       format: m.format,
       url: this.media.presign(m.storageKey ?? m.filename),
+      downloadUrl: this.media.presignDownload(m.originalKey ?? m.storageKey, this.downloadName(m)),
       caption: m.caption,
       takenDate: m.takenDate,
       width: m.width,
@@ -551,6 +552,13 @@ export class IndividualsService {
         }),
       ),
     };
+  }
+
+  /** Nazwa pliku do pobrania: tytuł z uploadu, a gdy brak, id + rozszerzenie klucza. */
+  private downloadName(m: Media): string {
+    const key = m.originalKey ?? m.storageKey ?? '';
+    const ext = key.includes('.') ? key.slice(key.lastIndexOf('.')) : '';
+    return m.title?.trim() || `${m.id}${ext}`;
   }
 
   /* ------------------------------------ zapis: osoba ------------------------------------ */

@@ -2,8 +2,7 @@ import type { GedcomDateValue } from './gedcom-date.js';
 import type { Sex } from './sex.js';
 
 /**
- * API-facing DTO domeny. Encje bazodanowe (TypeORM) żyją w apps/api;
- * tu jest kontrakt, który widzi front. Zgodny z modelem GEDCOM, ale projektowany od zera.
+ * API-facing DTO domeny. Encje bazodanowe (TypeORM) żyją w apps/api; tu jest kontrakt, który widzi front. Zgodny z modelem GEDCOM, ale projektowany od zera.
  */
 
 export type EventOwnerType = 'individual' | 'family';
@@ -15,7 +14,7 @@ export interface PlaceDto {
   id: string;
   /** Pełny zapis "Miasto, Region, Kraj". */
   name: string;
-  /** Pierwszy człon — miejscowość (do kafelków/markerów). */
+  /** Pierwszy człon: miejscowość (do kafelków/markerów). */
   town: string | null;
   type: string | null;
   parentId: string | null;
@@ -42,7 +41,7 @@ export type EventParticipantRole =
   | 'officiant'
   | 'other';
 
-/** Uczestnik zdarzenia — powiązanie osoba↔osoba (np. chrzestny) z fallbackiem na wolny tekst. */
+/** Uczestnik zdarzenia: powiązanie osoba↔osoba (np. chrzestny) z fallbackiem na wolny tekst. */
 export interface EventParticipantDto {
   id: string;
   /** Powiązana osoba w drzewie (klikalna) lub null, gdy tylko nazwa tekstowa. */
@@ -86,15 +85,17 @@ export interface MediaDto {
   format: string | null;
   /** Presigned URL do MinIO/S3 (z `storageKey`); w starym imporcie = referencja GEDCOM. */
   url: string | null;
+  /** Presigned URL do pobrania pliku w pełnej rozdzielczości (oryginał, gdy `url` to pomniejszona kopia); null dla mediów bez pliku w MinIO. */
+  downloadUrl: string | null;
   /** Opis zdjęcia. */
   caption: string | null;
-  /** Data wykonania zdjęcia (typ GEDCOM — bywa przybliżona). */
+  /** Data wykonania zdjęcia (typ GEDCOM, bywa przybliżona). */
   takenDate: GedcomDateValue | null;
   width: number | null;
   height: number | null;
   /** Ręczna kolejność w galerii (drag-sort). */
   sortOrder: number;
-  /** Avatar — wykluczany z galerii. */
+  /** Avatar, wykluczany z galerii. */
   isAvatar: boolean;
   /** Oznaczenia osób na zdjęciu. */
   tags: MediaTagDto[];
@@ -112,7 +113,7 @@ export interface WorkExperience {
   title: string;
   /** Firma/pracodawca (OCCU › AGNC) lub null. */
   company: string | null;
-  /** Rok/okres rozpoczęcia (string — bywa częściowy) lub null. */
+  /** Rok/okres rozpoczęcia (string, bywa częściowy) lub null. */
   from: string | null;
   /** Rok zakończenia; null = obecnie. */
   to: string | null;
@@ -127,7 +128,7 @@ export interface WebLink {
   url: string;
 }
 
-/** Małżeństwo/związek osoby — edytowane na ekranie „Dane" (jak w MyHeritage). */
+/** Małżeństwo/związek osoby, edytowane na ekranie „Dane" (jak w MyHeritage). */
 export interface MarriageDto {
   partnershipId: string;
   /** Małżonek (osoba z drzewa) lub null. */
@@ -144,12 +145,12 @@ export interface MarriageDto {
 export interface IndividualDto {
   id: string;
   treeId: string;
-  /** Oryginalny xref z GEDCOM (np. "I500001") — do round-tripu i debugowania. */
+  /** Oryginalny xref z GEDCOM (np. "I500001"), do round-tripu i debugowania. */
   xref: string;
   sex: Sex;
   names: PersonName[];
   primaryName: string;
-  /** Czy żyjący (prywatność — ukrywanie danych dla niezalogowanych). */
+  /** Czy żyjący (prywatność: ukrywanie danych dla niezalogowanych). */
   isLiving: boolean;
   /** Czy osoba ma aktywne konto w aplikacji → można do niej napisać na czacie. */
   hasAccount: boolean;
@@ -170,7 +171,7 @@ export interface IndividualDto {
   experience: WorkExperience[];
   /** Linki zewnętrzne: nekrologi, strony pamięci, Grobonet, Find a Grave itp. */
   links: WebLink[];
-  /** Małżeństwa/związki (ekran „Dane") — data, miejsce, zdjęcie, małżonek. */
+  /** Małżeństwa/związki (ekran „Dane"): data, miejsce, zdjęcie, małżonek. */
   marriages: MarriageDto[];
 }
 

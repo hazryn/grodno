@@ -49,6 +49,20 @@ export class MediaService {
     return url;
   }
 
+  /** Presigned GET URL wymuszający pobranie pliku (Content-Disposition: attachment) pod podaną nazwą. */
+  presignDownload(key: string | null | undefined, filename: string): string | null {
+    if (!key || key.includes('://')) return null;
+    const ascii = filename.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '') || 'plik';
+    const disposition = `attachment; filename="${ascii}"; filename*=UTF-8''${this.enc(filename)}`;
+    const now = Math.floor(Date.now() / 1000);
+    const cacheKey = `dl:${key}:${filename}`;
+    const hit = this.cache.get(cacheKey);
+    if (hit && hit.exp > now + 300) return hit.url;
+    const url = this.sign(key, new Date(now * 1000), [['response-content-disposition', disposition]]);
+    this.cache.set(cacheKey, { url, exp: now + this.expiry });
+    return url;
+  }
+
   /** Wgrywa obiekt do MinIO (SigV4 w nagłówku Authorization, body w PUT). */
   async putObject(key: string, body: Buffer, contentType: string): Promise<void> {
     await this.send('PUT', key, body, contentType);
@@ -160,7 +174,7 @@ export class MediaService {
     return keepSlash ? out.replace(/%2F/g, '/') : out;
   }
 
-  private sign(key: string, d: Date): string {
+  private sign(key: string, d: Date, extra: Array<[string, string]> = []): string {
     const p = (n: number) => String(n).padStart(2, '0');
     const amzDate =
       `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}` +
@@ -175,6 +189,7 @@ export class MediaService {
       ['X-Amz-Date', amzDate],
       ['X-Amz-Expires', String(this.expiry)],
       ['X-Amz-SignedHeaders', 'host'],
+      ...extra,
     ]
       .map(([k, v]) => `${this.enc(k)}=${this.enc(v)}`)
       .sort()

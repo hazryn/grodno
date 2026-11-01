@@ -8,9 +8,7 @@ import {
 import type { GedcomDateValue } from '@rodno/shared';
 
 /**
- * Obiekt medialny. Dwa źródła: import GEDCOM (OBJE → `xref`/`filename`) oraz
- * upload przez UI (galeria/avatar → `storageKey` w MinIO + metadane). Avatar
- * (`isAvatar=true`) jest wykluczany z galerii. Współrzędne oznaczeń osób żyją w `media_tags`.
+ * Obiekt medialny. Dwa źródła: import GEDCOM (OBJE → `xref`/`filename`) oraz upload przez UI (galeria/avatar → `storageKey` w MinIO + metadane). Avatar (`isAvatar=true`) jest wykluczany z galerii. Współrzędne oznaczeń osób żyją w `media_tags`.
  */
 @Entity('media')
 @Index(['treeId', 'xref'], { unique: true, where: '"xref" IS NOT NULL' })
@@ -22,12 +20,12 @@ export class Media {
   @Column('uuid')
   treeId: string;
 
-  /** Właściciel galerii — osoba, w której galerii zdjęcie się pokazuje (upload). */
+  /** Właściciel galerii: osoba, w której galerii zdjęcie się pokazuje (upload). */
   @Index()
   @Column({ type: 'uuid', nullable: true })
   individualId: string | null;
 
-  /** Zdjęcie ślubu — wisi na parze (partnerstwie), nie na osobie. */
+  /** Zdjęcie ślubu wisi na parze (partnerstwie), nie na osobie. */
   @Index()
   @Column({ type: 'uuid', nullable: true })
   partnershipId: string | null;
@@ -49,6 +47,10 @@ export class Media {
   @Column({ type: 'varchar', nullable: true })
   storageKey: string | null;
 
+  /** Oryginał w pełnej rozdzielczości, gdy `storageKey` to pomniejszona kopia do wyświetlania; null = `storageKey` jest oryginałem. */
+  @Column({ type: 'varchar', nullable: true })
+  originalKey: string | null;
+
   @Column({ type: 'varchar', nullable: true })
   mimeType: string | null;
 
@@ -62,7 +64,7 @@ export class Media {
   @Column({ type: 'text', nullable: true })
   caption: string | null;
 
-  /** Data wykonania zdjęcia (typ GEDCOM — bywa przybliżona). */
+  /** Data wykonania zdjęcia (typ GEDCOM, bywa przybliżona). */
   @Column({ type: 'jsonb', nullable: true })
   takenDate: GedcomDateValue | null;
 
@@ -70,7 +72,7 @@ export class Media {
   @Column({ type: 'int', default: 0 })
   sortOrder: number;
 
-  /** Avatar — wykluczany z galerii. */
+  /** Avatar, wykluczany z galerii. */
   @Column({ default: false })
   isAvatar: boolean;
 

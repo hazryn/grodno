@@ -40,10 +40,10 @@
       "title": "Drzewo rodziny {familyName}",
       "titleFallback": "Rodzinne drzewo genealogiczne",
       "description": "Prywatne, rodzinne drzewo genealogiczne. Dostęp wymaga potwierdzenia tożsamości.",
-      "lead": "Wspólne, żywe miejsce, w którym poznajecie swoich przodków, dzielicie się zdjęciami i wspomnieniami — i pielęgnujecie pamięć o rodzinie z pokolenia na pokolenie.",
+      "lead": "Wspólne, żywe miejsce, w którym poznajecie swoich przodków, dzielicie się zdjęciami i wspomnieniami oraz pielęgnujecie pamięć o rodzinie z pokolenia na pokolenie.",
       "ctaAccess": "Poproś o dostęp",
       "ctaLogin": "Mam już konto",
-      "security": "🔒 Dostęp tylko dla rodziny — po potwierdzeniu adresu e-mail.",
+      "security": "🔒 Dostęp tylko dla rodziny, po potwierdzeniu adresu e-mail.",
       "haveAccess": "Masz już dostęp?",
       "loginLink": "Zaloguj się"
     },
@@ -52,10 +52,10 @@
       "subtitle": "Wszystko, czego potrzeba, by historia rodziny żyła i rosła.",
       "tree": { "title": "Interaktywne drzewo", "desc": "Przeglądaj pokolenia w górę i w dół, rozwijaj gałęzie i centruj widok na dowolnej osobie." },
       "galleries": { "title": "Galerie zdjęć", "desc": "Albumy przy każdej osobie i parze, oznaczanie twarzy na zdjęciach, fotografie ślubne." },
-      "timeline": { "title": "Oś czasu życia", "desc": "Narodziny, śluby, miejsca, praca i ważne wydarzenia — cała historia w jednym miejscu." },
+      "timeline": { "title": "Oś czasu życia", "desc": "Narodziny, śluby, miejsca, praca i ważne wydarzenia: cała historia w jednym miejscu." },
       "profiles": { "title": "Bogate profile", "desc": "Biografie, nazwiska panieńskie, linki, dokumenty i wspomnienia o bliskich." },
       "chat": { "title": "Czat i wspomnienia", "desc": "Rozmawiajcie, komentujcie zdjęcia i spisujcie rodzinne historie wspólnie." },
-      "reminders": { "title": "Przypomnienia", "desc": "Urodziny, imieniny i rocznice ślubu — nigdy nie przegapisz ważnej daty." },
+      "reminders": { "title": "Przypomnienia", "desc": "Urodziny, imieniny i rocznice ślubu. Nigdy nie przegapisz ważnej daty." },
       "map": { "title": "Mapa rodziny", "desc": "Zobacz, skąd pochodzą Twoi przodkowie i jak rodzina wędrowała przez pokolenia." },
       "collaborate": { "title": "Wspólne tworzenie", "desc": "Każdy dokłada cegiełkę: zdjęcia, daty, historie. Drzewo rośnie razem z całą rodziną." }
     },
@@ -65,7 +65,7 @@
     },
     "closing": {
       "title": "Twórzmy je razem",
-      "desc": "Im więcej rąk, tym pełniejsze drzewo. Dodaj zdjęcia, uzupełnij daty, opowiedz historię — a inni wrócą, by zobaczyć, co nowego u rodziny.",
+      "desc": "Im więcej rąk, tym pełniejsze drzewo. Dodaj zdjęcia, uzupełnij daty, opowiedz historię, a inni wrócą, by zobaczyć, co nowego u rodziny.",
       "cta": "Dołącz do drzewa"
     }
   },
@@ -93,7 +93,7 @@
   "access": {
     "request": {
       "title": "Poproś o dostęp",
-      "description": "Podaj swoje dane — wyślemy link potwierdzający na e-mail.",
+      "description": "Podaj swoje dane, wyślemy link potwierdzający na e-mail.",
       "firstName": "Imię",
       "lastName": "Nazwisko",
       "email": "adres{'@'}e-mail.pl",
@@ -121,7 +121,7 @@
       "description": "Ustaw nowe hasło do swojego konta.",
       "cta": "Zapisz nowe hasło",
       "successTitle": "Hasło zmienione",
-      "successMessage": "Twoje konto wciąż oczekuje na zatwierdzenie przez administratora — powiadomimy Cię mailem.",
+      "successMessage": "Twoje konto wciąż oczekuje na zatwierdzenie przez administratora. Powiadomimy Cię mailem.",
       "invalidTitle": "Link nieprawidłowy",
       "invalidMessage": "Ten link jest nieprawidłowy lub wygasł.",
       "invalidCta": "Wróć do logowania"
@@ -142,7 +142,7 @@
     "settings": "Ustawienia",
     "logout": "Wyloguj",
     "loading": "Wczytywanie drzewa…",
-    "errorEmpty": "Drzewo jest puste — uruchom import GEDCOM.",
+    "errorEmpty": "Drzewo jest puste. Uruchom import GEDCOM.",
     "errorApi": "Nie mogę połączyć się z API. Czy backend działa?",
     "legend": {
       "title": "Sterowanie",
@@ -151,9 +151,9 @@
       "married": "ślub",
       "partner": "partner"
     },
-    "toastAddParentFather": "Dodawanie ojca dla „{name}” — edycja w fazie 2.",
-    "toastAddParentMother": "Dodawanie matki dla „{name}” — edycja w fazie 2.",
-    "toastAddRelative": "{label} (dla „{name}”) — edycja w fazie 2."
+    "toastAddParentFather": "Dodawanie ojca dla „{name}”: edycja w fazie 2.",
+    "toastAddParentMother": "Dodawanie matki dla „{name}”: edycja w fazie 2.",
+    "toastAddRelative": "{label} (dla „{name}”): edycja w fazie 2."
   },
   "admin": {
     "title": "Konta",
@@ -163,7 +163,7 @@
     "assign": "Przypisz osobę",
     "cancel": "Anuluj",
     "assignInstruction": "Wyszukaj osobę w drzewie, do której przypisać to konto:",
-    "noTree": "Brak drzewa — sprawdź konfigurację.",
+    "noTree": "Brak drzewa. Sprawdź konfigurację.",
     "errorLoad": "Nie udało się wczytać kolejki kont.",
     "errorAssign": "Nie udało się przypisać osoby.",
     "successAssign": "Zapisano przypisaną osobę.",
@@ -174,7 +174,7 @@
     "filterPending": "Oczekujący",
     "filterActive": "Aktywni",
     "emptyAll": "Brak kont.",
-    "noPerson": "— brak przypisanej osoby",
+    "noPerson": "- brak przypisanej osoby",
     "account": "Konto",
     "centerTree": "Centruj w drzewie",
     "message": "Napisz",
@@ -304,6 +304,7 @@
     "btnCaption": "Opis i data",
     "btnTags": "Oznacz osoby",
     "btnSetAvatar": "Ustaw jako avatar",
+    "download": "Pobierz oryginał",
     "editTitle": "Opis i data zdjęcia",
     "captionLabel": "Opis",
     "dateLabel": "Data zdjęcia",

@@ -3,8 +3,7 @@ import VueEasyLightbox from 'vue-easy-lightbox';
 import { type GedcomDateValue, type IndividualDto, type MediaDto } from '@rodno/shared';
 
 /**
- * Galeria osoby. Tryby: edycja (sort/upload/opis/oznaczanie/avatar/usuwanie),
- * `readonly` (tylko podgląd + lightbox), `preview` (read-only, max 2 rzędy + „Otwórz galerię").
+ * Galeria osoby. Tryby: edycja (sort/upload/opis/oznaczanie/avatar/usuwanie), `readonly` (tylko podgląd + lightbox), `preview` (read-only, max 2 rzędy + „Otwórz galerię"). We wszystkich trybach można pobrać plik w pełnej rozdzielczości.
  * Tag: <PersonGallery>.
  */
 const props = withDefaults(
@@ -34,6 +33,7 @@ const showFull = ref(false); // modal pełnej galerii (z podglądu)
 const lbVisible = ref(false);
 const lbIndex = ref(0);
 const lbImgs = computed(() => items.value.map((m) => m.url || ''));
+const lbDownload = computed(() => items.value[lbIndex.value]?.downloadUrl ?? null);
 
 // modale
 const editing = ref<MediaDto | null>(null);
@@ -68,7 +68,7 @@ async function onUpload(e: Event) {
   }
 }
 
-// drag-sort (natywny HTML5 DnD — bez zależności)
+// drag-sort (natywny HTML5 DnD, bez zależności)
 const dragIdx = ref<number | null>(null);
 function onDragStart(i: number) {
   dragIdx.value = i;
@@ -143,7 +143,7 @@ async function removePhoto(m: MediaDto) {
 <template>
   <!-- w trybie podglądu nie zajmujemy miejsca, gdy brak zdjęć -->
   <div v-if="!preview || items.length" class="space-y-3">
-    <!-- nagłówek: w pełnej galerii (readonly) niepotrzebny — tytuł daje modal -->
+    <!-- nagłówek: w pełnej galerii (readonly) niepotrzebny, tytuł daje modal -->
     <div v-if="!readonly" class="flex items-center justify-between">
       <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">
         {{ $t('gallery.title') }}<span v-if="preview && items.length" class="ml-1 text-slate-300">({{ items.length }})</span>
@@ -201,6 +201,15 @@ async function removePhoto(m: MediaDto) {
         <span v-if="m.takenDate" class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
           {{ formatDate(m.takenDate) }}
         </span>
+        <!-- pobranie oryginału (każdy tryb) -->
+        <a
+          v-if="m.downloadUrl"
+          :href="m.downloadUrl"
+          class="absolute bottom-1 right-1 rounded bg-black/60 px-1.5 py-0.5 text-[11px] text-white opacity-0 transition hover:bg-black/80 group-hover:opacity-100"
+          :title="$t('gallery.download')"
+          :aria-label="$t('gallery.download')"
+          @click.stop
+        >⤓</a>
         <!-- akcje (tylko edycja) -->
         <div v-if="!isReadonly" class="absolute inset-x-0 top-0 flex justify-end gap-1 bg-gradient-to-b from-black/50 to-transparent p-1 opacity-0 transition group-hover:opacity-100">
           <button class="rounded bg-white/90 px-1.5 py-0.5 text-[11px] hover:bg-white" :title="$t('gallery.btnCaption')" @click="openEdit(m)">✎</button>
@@ -212,7 +221,15 @@ async function removePhoto(m: MediaDto) {
     </div>
 
     <ClientOnly>
-      <VueEasyLightbox :visible="lbVisible" :imgs="lbImgs" :index="lbIndex" @hide="lbVisible = false" />
+      <VueEasyLightbox :visible="lbVisible" :imgs="lbImgs" :index="lbIndex" @hide="lbVisible = false" @on-index-change="(_old: number, i: number) => (lbIndex = i)" />
+      <!-- pasek lightboxa da się tylko podmienić w całości, więc przycisk pobierania leży nad nim -->
+      <Teleport to="body">
+        <a
+          v-if="lbVisible && lbDownload"
+          :href="lbDownload"
+          class="fixed left-4 top-4 z-[10000] rounded-lg bg-black/60 px-3 py-1.5 text-sm font-medium text-white hover:bg-black/80"
+        >⤓ {{ $t('gallery.download') }}</a>
+      </Teleport>
     </ClientOnly>
 
     <!-- pełna galeria w osobnym oknie (z podglądu) -->

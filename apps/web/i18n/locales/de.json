@@ -40,10 +40,10 @@
       "title": "Stammbaum der Familie {familyName}",
       "titleFallback": "Genealogischer Familienstammbaum",
       "description": "Ein privater Familienstammbaum. Der Zugang erfordert eine Identitätsbestätigung.",
-      "lead": "Ein gemeinsamer, lebendiger Ort, um eure Vorfahren kennenzulernen, Fotos und Erinnerungen zu teilen — und die Erinnerung an die Familie über Generationen zu bewahren.",
+      "lead": "Ein gemeinsamer, lebendiger Ort, um eure Vorfahren kennenzulernen, Fotos und Erinnerungen zu teilen und die Erinnerung an die Familie über Generationen zu bewahren.",
       "ctaAccess": "Zugang anfragen",
       "ctaLogin": "Ich habe bereits ein Konto",
-      "security": "🔒 Nur für die Familie — nach Bestätigung der E-Mail-Adresse.",
+      "security": "🔒 Nur für die Familie, nach Bestätigung der E-Mail-Adresse.",
       "haveAccess": "Schon Zugang?",
       "loginLink": "Anmelden"
     },
@@ -52,10 +52,10 @@
       "subtitle": "Alles, was die Familiengeschichte lebendig hält und wachsen lässt.",
       "tree": { "title": "Interaktiver Stammbaum", "desc": "Blättere durch Generationen nach oben und unten, erweitere Zweige und zentriere die Ansicht auf jede Person." },
       "galleries": { "title": "Fotogalerien", "desc": "Alben für jede Person und jedes Paar, Gesichtsmarkierung auf Fotos, Hochzeitsbilder." },
-      "timeline": { "title": "Lebenszeitleiste", "desc": "Geburten, Hochzeiten, Orte, Beruf und wichtige Ereignisse — die ganze Geschichte an einem Ort." },
+      "timeline": { "title": "Lebenszeitleiste", "desc": "Geburten, Hochzeiten, Orte, Beruf und wichtige Ereignisse: die ganze Geschichte an einem Ort." },
       "profiles": { "title": "Ausführliche Profile", "desc": "Biografien, Geburtsnamen, Links, Dokumente und Erinnerungen an Angehörige." },
       "chat": { "title": "Chat und Erinnerungen", "desc": "Unterhaltet euch, kommentiert Fotos und haltet Familiengeschichten gemeinsam fest." },
-      "reminders": { "title": "Erinnerungen", "desc": "Geburtstage, Namenstage und Hochzeitstage — verpasse nie ein wichtiges Datum." },
+      "reminders": { "title": "Erinnerungen", "desc": "Geburtstage, Namenstage und Hochzeitstage. Verpasse nie ein wichtiges Datum." },
       "map": { "title": "Familienkarte", "desc": "Sieh, woher deine Vorfahren stammen und wie die Familie über Generationen gewandert ist." },
       "collaborate": { "title": "Gemeinsam gestalten", "desc": "Jeder trägt etwas bei: Fotos, Daten, Geschichten. Der Stammbaum wächst mit der ganzen Familie." }
     },
@@ -65,7 +65,7 @@
     },
     "closing": {
       "title": "Gestalten wir ihn gemeinsam",
-      "desc": "Je mehr Hände, desto vollständiger der Stammbaum. Füge Fotos hinzu, ergänze Daten, erzähle eine Geschichte — und andere kommen zurück, um zu sehen, was es Neues in der Familie gibt.",
+      "desc": "Je mehr Hände, desto vollständiger der Stammbaum. Füge Fotos hinzu, ergänze Daten, erzähle eine Geschichte, und andere kommen zurück, um zu sehen, was es Neues in der Familie gibt.",
       "cta": "Dem Stammbaum beitreten"
     }
   },
@@ -93,7 +93,7 @@
   "access": {
     "request": {
       "title": "Zugang anfragen",
-      "description": "Gib deine Daten ein — wir senden einen Bestätigungslink an deine E-Mail.",
+      "description": "Gib deine Daten ein, wir senden einen Bestätigungslink an deine E-Mail.",
       "firstName": "Vorname",
       "lastName": "Nachname",
       "email": "name{'@'}e-mail.de",
@@ -121,7 +121,7 @@
       "description": "Lege ein neues Passwort für dein Konto fest.",
       "cta": "Neues Passwort speichern",
       "successTitle": "Passwort geändert",
-      "successMessage": "Dein Konto wartet noch auf die Freigabe durch den Administrator — wir benachrichtigen dich per E-Mail.",
+      "successMessage": "Dein Konto wartet noch auf die Freigabe durch den Administrator. Wir benachrichtigen dich per E-Mail.",
       "invalidTitle": "Ungültiger Link",
       "invalidMessage": "Dieser Link ist ungültig oder abgelaufen.",
       "invalidCta": "Zurück zur Anmeldung"
@@ -142,7 +142,7 @@
     "settings": "Einstellungen",
     "logout": "Abmelden",
     "loading": "Stammbaum wird geladen…",
-    "errorEmpty": "Der Stammbaum ist leer — führe einen GEDCOM-Import durch.",
+    "errorEmpty": "Der Stammbaum ist leer. Führe einen GEDCOM-Import durch.",
     "errorApi": "Keine Verbindung zur API. Läuft das Backend?",
     "legend": {
       "title": "Steuerung",
@@ -151,9 +151,9 @@
       "married": "Heirat",
       "partner": "Partner"
     },
-    "toastAddParentFather": "Vater hinzufügen für „{name}” — Bearbeitung in Phase 2.",
-    "toastAddParentMother": "Mutter hinzufügen für „{name}” — Bearbeitung in Phase 2.",
-    "toastAddRelative": "{label} (für „{name}”) — Bearbeitung in Phase 2."
+    "toastAddParentFather": "Vater hinzufügen für „{name}”: Bearbeitung in Phase 2.",
+    "toastAddParentMother": "Mutter hinzufügen für „{name}”: Bearbeitung in Phase 2.",
+    "toastAddRelative": "{label} (für „{name}”): Bearbeitung in Phase 2."
   },
   "admin": {
     "title": "Konten",
@@ -163,7 +163,7 @@
     "assign": "Person zuweisen",
     "cancel": "Abbrechen",
     "assignInstruction": "Suche eine Person im Stammbaum, der dieses Konto zugewiesen wird:",
-    "noTree": "Kein Stammbaum — prüfe die Konfiguration.",
+    "noTree": "Kein Stammbaum. Prüfe die Konfiguration.",
     "errorLoad": "Konto-Warteschlange konnte nicht geladen werden.",
     "errorAssign": "Person konnte nicht zugewiesen werden.",
     "successAssign": "Zugewiesene Person gespeichert.",
@@ -174,7 +174,7 @@
     "filterPending": "Ausstehend",
     "filterActive": "Aktiv",
     "emptyAll": "Keine Konten.",
-    "noPerson": "— keine Person zugewiesen",
+    "noPerson": "- keine Person zugewiesen",
     "account": "Konto",
     "centerTree": "Im Baum zentrieren",
     "message": "Nachricht",
@@ -304,6 +304,7 @@
     "btnCaption": "Bildunterschrift und Datum",
     "btnTags": "Personen markieren",
     "btnSetAvatar": "Als Avatar festlegen",
+    "download": "Original herunterladen",
     "editTitle": "Bildunterschrift und Datum des Fotos",
     "captionLabel": "Bildunterschrift",
     "dateLabel": "Datum des Fotos",

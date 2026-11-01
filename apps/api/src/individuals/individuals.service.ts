@@ -33,7 +33,7 @@ import {
 } from '../database/entities';
 import { MediaService } from '../media/media.service';
 
-/** Body edycji osoby (pola opcjonalne — aktualizujemy tylko podane). */
+/** Body edycji osoby (pola opcjonalne, aktualizujemy tylko podane). */
 export interface UpdateIndividualInput {
   names?: Individual['names'];
   sex?: Sex;
@@ -123,7 +123,7 @@ export class IndividualsService {
     return cards;
   }
 
-  /** Ustawia hasAccount na kartach — JEDNO zapytanie o aktywne konta dla podanych osób. */
+  /** Ustawia hasAccount na kartach: JEDNO zapytanie o aktywne konta dla podanych osób. */
   private async markAccounts(cards: PersonCard[]): Promise<void> {
     const ids = [...new Set(cards.map((c) => c.id))];
     if (!ids.length) return;
@@ -165,9 +165,7 @@ export class IndividualsService {
   }
 
   /**
-   * Buduje bundle osoby z modelu KRAWĘDZIOWEGO (parent_child + partnerships):
-   * rodzice z krawędzi childId=indi; związki = partnerstwa ∪ współrodzice wyprowadzeni
-   * z dzieci; rodzeństwo = pełne (wspólni rodzice). Kontrakt `unions` jak dotąd.
+   * Buduje bundle osoby z modelu KRAWĘDZIOWEGO (parent_child + partnerships): rodzice z krawędzi childId=indi; związki = partnerstwa ∪ współrodzice wyprowadzeni z dzieci; rodzeństwo = pełne (wspólni rodzice). Kontrakt `unions` jak dotąd.
    */
   private async buildBundle(
     indi: Individual,
@@ -337,8 +335,7 @@ export class IndividualsService {
         }
       }
       if (withSiblings) {
-        // Rodzeństwo rozwinięte w dół na 2 pokolenia: dzieci rodzeństwa + ich dzieci
-        // (z małżonkami — bo bundle każdej osoby niesie kartę małżonka).
+        // Rodzeństwo rozwinięte w dół na 2 pokolenia: dzieci rodzeństwa + ich dzieci (z małżonkami, bo bundle każdej osoby niesie kartę małżonka).
         for (const sib of built.siblingEnts) {
           await collect(sib, 0, 2, false);
         }
@@ -347,8 +344,7 @@ export class IndividualsService {
 
     await collect(focal, up, down, true);
 
-    // Wujowie/ciotki: rodzeństwo OBOJGA rodziców + ich małżonkowie + dzieci (kuzyni)
-    // + małżonkowie i dzieci kuzynów. Dzięki temu front może pokazać potomków dziadków.
+    // Wujowie/ciotki: rodzeństwo OBOJGA rodziców + ich małżonkowie + dzieci (kuzyni) + małżonkowie i dzieci kuzynów. Dzięki temu front może pokazać potomków dziadków.
     const focalBuilt = await this.buildBundle(focal, true, locale);
     for (const parent of [focalBuilt.father, focalBuilt.mother]) {
       if (!parent) continue;
@@ -825,7 +821,7 @@ export class IndividualsService {
 
   /* ------------------------------------ zapis: oś czasu ------------------------------------ */
 
-  /** Zdarzenia pary (wspólne dla obojga małżonków) — wiszą na partnerstwie, nie na osobie. */
+  /** Zdarzenia pary (wspólne dla obojga małżonków) wiszą na partnerstwie, nie na osobie. */
   private static readonly COUPLE_EVENT_TYPES = new Set(['MARR', 'DIV', 'ENGA', 'MARB', 'ANUL']);
 
   async addEvent(individualId: string, input: EventInput): Promise<EventDto> {
@@ -1024,7 +1020,8 @@ export class IndividualsService {
     locale: Locale = 'pl',
   ): Promise<PersonCard[]> {
     const take = Math.min(Math.max(limit, 1), 200);
-    if (!search) {
+    const words = (search ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 8);
+    if (!words.length) {
       const rows = await this.indiRepo.find({
         where: { treeId },
         order: { primaryName: 'ASC' },
@@ -1034,21 +1031,19 @@ export class IndividualsService {
       await this.markAccounts(cards);
       return cards;
     }
-    // Szukaj po nazwisku głównym ORAZ po wariantach w jsonb `names`
-    // (po ślubie, panieńskie, aka) — match po pełnej nazwie lub samym nazwisku.
-    const rows = await this.indiRepo
-      .createQueryBuilder('i')
-      .where('i.treeId = :treeId', { treeId })
-      .andWhere(
-        `(i.primaryName ILIKE :q OR EXISTS (
+    // Każde słowo musi pasować do nazwiska głównego ALBO do któregoś wariantu w jsonb `names` (po ślubie, panieńskie, aka), w dowolnej kolejności: „Przemysław Szejna" znajdzie też „Szejna Przemysław".
+    const qb = this.indiRepo.createQueryBuilder('i').where('i.treeId = :treeId', { treeId });
+    words.forEach((word, idx) => {
+      const p = `w${idx}`;
+      qb.andWhere(
+        `(i.primaryName ILIKE :${p} OR EXISTS (
           SELECT 1 FROM jsonb_array_elements(i.names) n
-          WHERE n->>'full' ILIKE :q OR n->>'surname' ILIKE :q OR n->>'given' ILIKE :q
+          WHERE n->>'full' ILIKE :${p} OR n->>'surname' ILIKE :${p} OR n->>'given' ILIKE :${p}
         ))`,
-        { q: `%${search}%` },
-      )
-      .orderBy('i.primaryName', 'ASC')
-      .take(take)
-      .getMany();
+        { [p]: `%${word.replace(/[\\%_]/g, '\\$&')}%` },
+      );
+    });
+    const rows = await qb.orderBy('i.primaryName', 'ASC').take(take).getMany();
     const cards = rows.map((r) => this.toCard(r, locale));
     await this.markAccounts(cards);
     return cards;

@@ -63,6 +63,8 @@ export interface EventDto {
   value: string | null;
   /** Uczestnicy (np. chrzestni przy BAPM/CHR). Puste dla większości zdarzeń. */
   participants: EventParticipantDto[];
+  /** Para, do której należy zdarzenie (ślub, rozwód); null dla zdarzeń samej osoby. */
+  partnershipId?: string | null;
 }
 
 /** Oznaczenie osoby na zdjęciu ("kwadracik"). Współrzędne znormalizowane 0..1. */

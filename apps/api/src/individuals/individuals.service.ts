@@ -436,6 +436,7 @@ export class IndividualsService {
             : null,
         value: e.value,
         participants: partByEvent.get(e.id) ?? [],
+        partnershipId: e.partnershipId ?? null,
       };
     };
 
@@ -943,6 +944,7 @@ export class IndividualsService {
         role: p.role,
         sortOrder: p.sortOrder,
       })),
+      partnershipId: e.partnershipId ?? null,
     };
   }
 

@@ -141,7 +141,7 @@ export function eventTypeHasParticipants(tag: string): boolean {
   return BY_TAG[tag]?.participants ?? false;
 }
 
-/** Zdarzenia pary (ślub/rozwód/zaręczyny…) — edytowane na ekranie „Dane", nie na osi czasu. */
+/** Zdarzenia pary (ślub/rozwód/zaręczyny…), edytowane na ekranie „Dane". */
 export function isCoupleEventType(tag: string): boolean {
   return BY_TAG[tag]?.category === 'family';
 }

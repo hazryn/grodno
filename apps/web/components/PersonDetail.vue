@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import VueEasyLightbox from 'vue-easy-lightbox';
-import { isCoupleEventType, type IndividualDto, type WorkExperience } from '@rodno/shared';
+import { isCoupleEventType, type EventDto, type IndividualDto, type WorkExperience } from '@rodno/shared';
 
 const { t } = useI18n();
 const { formatDate, eventLabel } = useDomainLabels();
@@ -80,8 +80,15 @@ function onAvatarSaved(updated: IndividualDto) {
   onUpdated(updated);
 }
 
-// zdarzenia pary (ślub itp.) są na ekranie „Dane", nie na osi czasu
-const visibleEvents = computed(() => data.value?.events.filter((e) => !isCoupleEventType(e.type)) ?? []);
+// oś czasu pokazuje też zdarzenia pary (ślub itp.); edytuje się je na ekranie „Dane"
+const visibleEvents = computed(() => data.value?.events ?? []);
+/** Małżonek przy zdarzeniu pary (do podpisu „z …" na osi czasu). */
+function coupleSpouse(ev: EventDto) {
+  if (!isCoupleEventType(ev.type)) return null;
+  const marriages = data.value?.marriages ?? [];
+  const m = marriages.find((x) => x.partnershipId === ev.partnershipId) ?? (marriages.length === 1 ? marriages[0] : undefined);
+  return m?.spouseName ? { id: m.spouseId, name: m.spouseName } : null;
+}
 const ROLE_KEYS: Record<string, string> = {
   godfather: 'timeline.roles.godfather', godmother: 'timeline.roles.godmother', godparent: 'timeline.roles.godparent',
   witness: 'timeline.roles.witness', officiant: 'timeline.roles.officiant', other: 'timeline.roles.other',
@@ -320,6 +327,15 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
               <div class="flex flex-wrap items-baseline gap-x-2">
                 <span class="text-sm font-medium text-slate-700">{{ eventLabel(ev.type) }}</span>
                 <span v-if="ev.date" class="text-xs text-slate-500">{{ formatDate(ev.date) }}</span>
+              </div>
+              <div v-if="coupleSpouse(ev)" class="text-xs text-slate-500">
+                <span class="text-slate-400">{{ $t('person.timelineSpouse') }}</span>
+                <button
+                  v-if="coupleSpouse(ev)?.id"
+                  class="ml-1 text-sky-700 hover:underline"
+                  @click="emit('recenter', coupleSpouse(ev)!.id!)"
+                >{{ coupleSpouse(ev)?.name }}</button>
+                <span v-else class="ml-1">{{ coupleSpouse(ev)?.name }}</span>
               </div>
               <div v-if="ev.place" class="text-xs text-slate-400">⌖ {{ ev.place.name }}</div>
               <div v-if="ev.value" class="text-xs text-slate-500">{{ ev.value }}</div>

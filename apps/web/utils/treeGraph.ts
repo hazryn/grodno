@@ -13,7 +13,7 @@ interface GraphUnion {
  *   • w górę: pedigree przodków, każda PARA obok siebie, pokolenia rozsuwane na szerokość,
  *   • placeholdery „+ Ojciec / + Matka" nad osobami bez rodziców w drzewie (jak MyHeritage).
  *
- * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka), potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie.
+ * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka), potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie. Rodzice wiszą nad kotwicą dziecka (środek pary; osoba z dwoma związkami → sama osoba), a nie nad środkiem jego szerokiego bloku.
  */
 
 export const CARD_W = 210;
@@ -72,6 +72,20 @@ interface DNode {
   right: DUnion | null;
   left: DUnion | null;
   extras: string[];
+}
+
+/** Geometria węzła lasu potomków, wszystko względem lewej krawędzi karty osoby (=0). */
+interface DGeom {
+  /** Zasięg całego bloku węzła (osoba, małżonkowie, dzieci). */
+  left: number;
+  right: number;
+  rsLeft: number | null;
+  /** Punkt zejścia kreski do dzieci prawego związku. */
+  rightCenter: number | null;
+  lsLeft: number | null;
+  leftCenter: number | null;
+  /** Kotwica: punkt, nad którym powinni wisieć rodzice tej osoby (środek pary albo sama osoba, gdy stoi między dwoma związkami). */
+  anchor: number;
 }
 
 interface ACouple {
@@ -220,16 +234,39 @@ export class TreeGraph {
     }
     const roots = rootIds.filter((r) => !dVisited.has(r)).map((r) => buildDesc(r));
 
-    const sumKids = (kids: DNode[]): number =>
-      kids.length === 0
-        ? 0
-        : kids.reduce((a, k) => a + measureD(k), 0) + H_GAP * (kids.length - 1);
+    // Blok dzieci jednej pary: `w` = szerokość (bloki dzieci ciasno obok siebie), `d` = odległość punktu zejścia kreski od lewej krawędzi bloku. Punkt to środek „rdzenia” grupy: od lewego brzegu rdzenia pierwszego dziecka do prawego brzegu rdzenia ostatniego, gdzie rdzeń = największy symetryczny odcinek wokół kotwicy dziecka mieszczący się w jego bloku. Przy zwykłych (symetrycznych) blokach to dokładnie środek bloku, a gdy skrajne dziecko ma blok niesymetryczny (np. osoba z dwoma związkami albo z wieloma dziećmi po jednej stronie), jego nadmiarowa szerokość nie odciąga rodziców od samego dziecka.
+    const kidsBlock = (kids: DNode[]): { w: number; d: number } => {
+      if (kids.length === 0) return { w: 0, d: 0 };
+      const w = kids.reduce((a, k) => a + measureD(k), 0) + H_GAP * (kids.length - 1);
+      const core = (k: DNode) => {
+        const g = nodeGeom(k);
+        const a = g.anchor - g.left; // kotwica względem lewej krawędzi bloku dziecka
+        const h = Math.min(g.anchor - g.left, g.right - g.anchor);
+        return { lo: a - h, hi: a + h };
+      };
+      const first = core(kids[0]!);
+      const last = kids[kids.length - 1]!;
+      const lastCore = core(last);
+      const lastLeft = w - measureD(last);
+      return { w, d: (first.lo + lastLeft + lastCore.hi) / 2 };
+    };
 
-    // Geometria węzła względem lewej krawędzi karty osoby (=0). Para = jednostka. Prawy związek rośnie w prawo, lewy w lewo. Gdy OBA związki mają dzieci, rozsuwamy małżonków o szerokość dzieci, by grupy dzieci spotykały się na środku osoby (bez nakładania).
-    const nodeGeom = (n: DNode) => {
+    // Geometria węzła względem lewej krawędzi karty osoby (=0). Para = jednostka. Prawy związek rośnie w prawo, lewy w lewo. Gdy OBA związki mają dzieci, rozsuwamy małżonków o szerokość dzieci, by grupy dzieci spotykały się na środku osoby (bez nakładania). Węzły się nie zmieniają w trakcie layoutu, więc geometrię liczymy raz (cache).
+    const geomCache = new Map<DNode, DGeom>();
+    const nodeGeom = (n: DNode): DGeom => {
+      let g = geomCache.get(n);
+      if (!g) {
+        g = computeGeom(n);
+        geomCache.set(n, g);
+      }
+      return g;
+    };
+    const computeGeom = (n: DNode): DGeom => {
       const pc = CARD_W / 2;
-      const rkw = n.right ? sumKids(n.right.kids) : 0;
-      const lkw = n.left ? sumKids(n.left.kids) : 0;
+      const rk = n.right ? kidsBlock(n.right.kids) : { w: 0, d: 0 };
+      const lk = n.left ? kidsBlock(n.left.kids) : { w: 0, d: 0 };
+      const rkw = rk.w;
+      const lkw = lk.w;
       // Gdy OBA związki mają dzieci: blok dzieci idzie z boku osoby, a małżonek jest wyśrodkowany NAD swoimi dziećmi (blisko kreski w dół), więc grupy się nie nakładają.
       const bothKids = rkw > 0 && lkw > 0;
       let right = CARD_W;
@@ -241,7 +278,7 @@ export class TreeGraph {
 
       if (n.right) {
         if (bothKids) {
-          rightCenter = CARD_W + H_GAP + rkw / 2; // dzieci na prawo od osoby
+          rightCenter = CARD_W + H_GAP + rk.d; // dzieci na prawo od osoby
           right = Math.max(right, CARD_W + H_GAP + rkw);
           if (n.right.spouseId) {
             rsLeft = rightCenter + SPOUSE_GAP; // żona DELIKATNIE W BOK (na prawo od kreski w dół)
@@ -256,14 +293,14 @@ export class TreeGraph {
             rightCenter = pc;
           }
           if (rkw > 0) {
-            right = Math.max(right, rightCenter + rkw / 2);
-            left = Math.min(left, rightCenter - rkw / 2);
+            right = Math.max(right, rightCenter - rk.d + rkw);
+            left = Math.min(left, rightCenter - rk.d);
           }
         }
       }
       if (n.left) {
         if (bothKids) {
-          leftCenter = -(H_GAP + lkw / 2);
+          leftCenter = -(H_GAP + lkw) + lk.d;
           left = Math.min(left, -(H_GAP + lkw));
           if (n.left.spouseId) {
             lsLeft = leftCenter - SPOUSE_GAP - CARD_W; // żona delikatnie w bok (na lewo od kreski)
@@ -278,13 +315,17 @@ export class TreeGraph {
             leftCenter = pc;
           }
           if (lkw > 0) {
-            left = Math.min(left, leftCenter - lkw / 2);
-            right = Math.max(right, leftCenter + lkw / 2);
+            left = Math.min(left, leftCenter - lk.d);
+            right = Math.max(right, leftCenter - lk.d + lkw);
           }
         }
       }
       if (n.extras.length) right += n.extras.length * (CARD_W + SPOUSE_GAP);
-      return { left, right, rsLeft, rightCenter, lsLeft, leftCenter };
+      // Kotwica: jeden związek → środek pary (= środek bloku, jak w zwykłym tidy-tree); osoba między dwoma związkami → sama osoba (jej bloki dzieci i małżonkowie rozchodzą się w obie strony, więc środek bloku bywa daleko od niej).
+      const rVis = !!n.right && (!!n.right.spouseId || n.right.kids.length > 0);
+      const lVis = !!n.left && (!!n.left.spouseId || n.left.kids.length > 0);
+      const anchor = rVis && lVis ? pc : rVis ? rightCenter! : lVis ? leftCenter! : pc;
+      return { left, right, rsLeft, rightCenter, lsLeft, leftCenter, anchor };
     };
 
     const measureD = (n: DNode): number => {
@@ -292,9 +333,9 @@ export class TreeGraph {
       return g.right - g.left;
     };
 
-    const placeKids = (kids: DNode[], centerX: number, depth: number) => {
-      const total = sumKids(kids);
-      let cl = centerX - total / 2;
+    // Dzieci pod punktem zejścia `dropX`: lewa krawędź bloku = dropX - d (patrz kidsBlock).
+    const placeKids = (kids: DNode[], dropX: number, depth: number) => {
+      let cl = dropX - kidsBlock(kids).d;
       for (const kid of kids) {
         placeD(kid, cl, depth);
         cl += measureD(kid) + H_GAP;
@@ -409,10 +450,28 @@ export class TreeGraph {
       const matCouple = motherId ? buildAnc(motherId) : null;
       const patW = patCouple ? measureA(patCouple) : 0;
       const matW = matCouple ? measureA(matCouple) : 0;
-      const aboveW = patW + matW + (patW > 0 && matW > 0 ? H_GAP : 0);
-      const aboveLeft = anchorCenter - aboveW / 2;
-      if (patCouple) placeA(patCouple, aboveLeft, 1);
-      if (matCouple) placeA(matCouple, aboveLeft + patW + (patW > 0 && matW > 0 ? H_GAP : 0), 1);
+      // Bloki w kolejności osób na osi X (matka z drugiego związku ojca stoi PO LEWEJ od niego, wtedy jej przodkowie też idą na lewo).
+      const pat = { couple: patCouple, w: patW, node: fNode };
+      const mat = { couple: matCouple, w: matW, node: mNode };
+      const [a, b] = fNode && mNode && mNode.x < fNode.x ? [mat, pat] : [pat, mat];
+      // Rodzice focal-a DALEKO od siebie (np. ojciec z dwoma związkami: matka stoi za blokiem dzieci z pierwszego związku): każdy blok przodków nad SWOIM dzieckiem, a gdyby się nałożyły, rozsuwamy je po równo. Rodzice obok siebie (zwykła para): oba bloki ciasno obok siebie, wyśrodkowane nad parą.
+      const farApart = !!fNode && !!mNode && Math.abs(fNode.x - mNode.x) > CARD_W + 3 * SPOUSE_GAP;
+      if (farApart) {
+        let aLeft = a.node!.x + CARD_W / 2 - a.w / 2;
+        let bLeft = b.node!.x + CARD_W / 2 - b.w / 2;
+        const overlap = a.couple && b.couple ? aLeft + a.w + H_GAP - bLeft : 0;
+        if (overlap > 0) {
+          aLeft -= overlap / 2;
+          bLeft += overlap / 2;
+        }
+        if (a.couple) placeA(a.couple, aLeft, 1);
+        if (b.couple) placeA(b.couple, bLeft, 1);
+      } else {
+        const gap = a.w > 0 && b.w > 0 ? H_GAP : 0;
+        const aboveLeft = anchorCenter - (a.w + b.w + gap) / 2;
+        if (a.couple) placeA(a.couple, aboveLeft, 1);
+        if (b.couple) placeA(b.couple, aboveLeft + a.w + gap, 1);
+      }
     } else {
       // Fallback (focal bez rodziców): pedigree focal-a (gdyby jakieś były).
       const c = buildAnc(focalId);

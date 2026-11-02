@@ -44,7 +44,7 @@ const EDIT_TABS: Array<{ key: EditTab; label: string }> = [
   { key: 'timeline', label: 'person.tabs.timeline' },
   { key: 'gallery', label: 'person.tabs.gallery' },
 ];
-// Ikony (stroke) per zakładka — pasek kompaktowy, jedna linia.
+// Ikony (stroke) per zakładka: pasek kompaktowy, jedna linia.
 const TAB_ICONS: Record<EditTab, string[]> = {
   basic: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6'],
   contact: ['M4 6h16v12H4z', 'm4 8 8 5 8-5'],
@@ -105,7 +105,7 @@ function periodText(e: WorkExperience): string {
 function companyInitial(e: WorkExperience): string {
   return (e.company || e.title || '?').trim()[0]?.toUpperCase() ?? '?';
 }
-// Favicony firm bywają puste/404 — chowamy zepsute i pokazujemy inicjał.
+// Favicony firm bywają puste/404, więc chowamy zepsute i pokazujemy inicjał.
 const brokenLogos = ref<Set<number>>(new Set());
 function onLogoError(i: number) {
   brokenLogos.value = new Set(brokenLogos.value).add(i);
@@ -266,7 +266,7 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
           <p class="whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ data.bio }}</p>
         </section>
 
-        <!-- doświadczenie (styl LinkedIn — logo firmy + stanowisko + okres) -->
+        <!-- doświadczenie (styl LinkedIn: logo firmy + stanowisko + okres) -->
         <section v-if="data.experience.length">
           <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('person.sectionExperience') }}</h3>
           <ul class="space-y-3.5">
@@ -330,8 +330,8 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
                     v-if="p.individualId"
                     class="ml-1 text-sky-700 hover:underline"
                     @click="emit('recenter', p.individualId)"
-                  >{{ p.name || '—' }}</button>
-                  <span v-else class="ml-1">{{ p.name || '—' }}</span>
+                  >{{ p.name || '-' }}</button>
+                  <span v-else class="ml-1">{{ p.name || '-' }}</span>
                 </li>
               </ul>
             </li>

@@ -1,13 +1,9 @@
 import type { Sex } from './sex.js';
 
 /**
- * Kontrakt "bundle" silnika drzewa. Inspirowany sprawdzonym modułem webtrees,
- * ale zaprojektowany od zera pod Rodno (nasze UUID, typowane pola, bez zaszłości).
+ * Kontrakt "bundle" silnika drzewa. Inspirowany sprawdzonym modułem webtrees, ale zaprojektowany od zera pod Rodno (nasze UUID, typowane pola, bez zaszłości).
  *
- * Idea: klient pobiera "bundle" osoby = kafelek + JEDEN skok relacji (rodzice,
- * małżonek, dzieci, opcjonalnie rodzeństwo). Z bundli skleja graf i leniwie
- * dociąga kolejne (przyciski +/− na kafelkach). Dzięki flagom hasParents/childCount
- * wie, gdzie jest co rozwijać, bez dodatkowego requestu.
+ * Idea: klient pobiera "bundle" osoby = kafelek + JEDEN skok relacji (rodzice, małżonek, dzieci, opcjonalnie rodzeństwo). Z bundli skleja graf i leniwie dociąga kolejne (przyciski +/− na kafelkach). Dzięki flagom hasParents/childCount wie, gdzie jest co rozwijać, bez dodatkowego requestu.
  */
 
 /** Płaski kafelek osoby do drzewa (bez przodków/potomków). */
@@ -38,7 +34,7 @@ export interface PersonCard {
   hasParents: boolean;
   /** Liczba dzieci (po wszystkich związkach) → przycisk "rozwiń w dół". */
   childCount: number;
-  /** Czy żyjący — front może chcieć inaczej oznaczyć (prywatność). */
+  /** Czy żyjący: front może chcieć inaczej oznaczyć (prywatność). */
   isLiving: boolean;
   /** Czy osoba ma aktywne konto w aplikacji → znacznik na drzewie + czat z poziomu drzewa. */
   hasAccount: boolean;
@@ -63,15 +59,14 @@ export interface Bundle {
   /** Rodzaj związku z `spouse` (null gdy brak małżonka). */
   spouseRelation: SpouseRelation | null;
   children: PersonCard[];
-  /** WSZYSTKIE związki osoby (mąż/żona, potem partner itd.) — każdy z dziećmi. */
+  /** WSZYSTKIE związki osoby (mąż/żona, potem partner itd.), każdy z dziećmi. */
   unions: Union[];
   /** Tylko dla focal-a: rodzeństwo (dzieci tych samych rodziców). */
   siblings?: PersonCard[];
 }
 
 /**
- * Głęboki payload startowy — focal + N pokoleń przodków i M potomków w jednym
- * requeście (bez dociągania po pierwszym renderze).
+ * Głęboki payload startowy: focal + N pokoleń przodków i M potomków w jednym requeście (bez dociągania po pierwszym renderze).
  */
 export interface BundlePayload {
   focal: string;

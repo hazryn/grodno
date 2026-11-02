@@ -68,8 +68,7 @@ function centerOnFocal() {
   ty.value = vp.clientHeight / 2 - (node.y + CARD_H / 2);
 }
 
-// Pierwsze wyśrodkowanie po zamontowaniu. Kolejne (nawigacja) woła rodzic jawnie
-// przez centerOnFocal() PO przebudowie layoutu — inaczej centrowałoby na starej pozycji.
+// Pierwsze wyśrodkowanie po zamontowaniu. Kolejne (nawigacja) woła rodzic jawnie przez centerOnFocal() PO przebudowie layoutu, inaczej centrowałoby na starej pozycji.
 onMounted(() => nextTick(centerOnFocal));
 defineExpose({ centerOnFocal });
 
@@ -194,7 +193,7 @@ function roleRing(node: PositionedNode): string {
           @dblclick="emit('recenter', node.card.id)"
           :title="node.card.birthplaceFull || ''"
         >
-          <!-- wstążka żałobna (osoba zmarła) — narożny baner w lewym górnym rogu -->
+          <!-- wstążka żałobna (osoba zmarła): narożny baner w lewym górnym rogu -->
           <div
             v-if="node.card.deceased"
             class="pointer-events-none absolute left-0 top-0 z-10 h-9 w-9 overflow-hidden rounded-tl-xl"
@@ -248,7 +247,7 @@ function roleRing(node: PositionedNode): string {
               {{ node.card.name }}
             </div>
             <div class="truncate text-[11px] leading-tight text-slate-500">
-              {{ node.card.lifespan || '—' }}
+              {{ node.card.lifespan || '-' }}
             </div>
             <div v-if="node.card.birthplace" class="truncate pr-6 text-[11px] leading-tight text-slate-400">
               ⌖ {{ node.card.birthplace }}
@@ -259,8 +258,8 @@ function roleRing(node: PositionedNode): string {
           <button
             v-if="node.card.hasAccount"
             class="absolute bottom-1.5 right-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow ring-2 ring-white transition hover:bg-emerald-600"
-            title="Ma konto — napisz wiadomość"
-            aria-label="Ma konto — napisz wiadomość"
+            title="Ma konto, napisz wiadomość"
+            aria-label="Ma konto, napisz wiadomość"
             @click.stop="emit('message', node.card.id)"
             @dblclick.stop
           >
@@ -293,7 +292,7 @@ function roleRing(node: PositionedNode): string {
         data-card
         class="absolute flex items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white/70 text-[11px] font-medium text-slate-400 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-600"
         :style="{ left: ph.x + 'px', top: ph.y + 'px', width: ph.w + 'px', height: ph.h + 'px' }"
-        :title="(ph.slot === 'father' ? 'Dodaj ojca' : 'Dodaj matkę') + ' — ' + ph.forName"
+        :title="(ph.slot === 'father' ? 'Dodaj ojca' : 'Dodaj matkę') + ' - ' + ph.forName"
         @click.stop="emit('add-parent', { forId: ph.forId, slot: ph.slot })"
       >
         + {{ ph.slot === 'father' ? 'Ojciec' : 'Matka' }}

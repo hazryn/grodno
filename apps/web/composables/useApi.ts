@@ -15,7 +15,7 @@ import type {
   PersonName,
   Sex,
 } from '@rodno/shared';
-// Import jawny (nie auto-import) — auto-import tego composable bywał gubiony przy HMR.
+// Import jawny (nie auto-import), bo auto-import tego composable bywał gubiony przy HMR.
 import { useApiBase } from './useApiBase';
 
 export interface TreeSummary {
@@ -46,7 +46,7 @@ export interface AdminUserPerson {
   treeId: string;
 }
 
-/** Konto w panelu admina — zaproszone i aktywne, z powiązaną osobą. */
+/** Konto w panelu admina: zaproszone i aktywne, z powiązaną osobą. */
 export interface AdminUser {
   id: string;
   email: string;

@@ -1,5 +1,4 @@
-// Jawne re-eksporty z rozszerzeniami .js (ESM/NodeNext). Pakiet jest ESM —
-// Vite/Nuxt importują nazwane eksporty wprost, a Node 24 require()-uje go dla NestJS.
+// Jawne re-eksporty z rozszerzeniami .js (ESM/NodeNext). Pakiet jest ESM: Vite/Nuxt importują nazwane eksporty wprost, a Node 24 require()-uje go dla NestJS.
 export { normalizeSex } from './sex.js';
 export type { Sex } from './sex.js';
 

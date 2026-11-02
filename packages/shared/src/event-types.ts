@@ -1,7 +1,5 @@
 /**
- * Katalog typów zdarzeń osi czasu (zgodny z GEDCOM, zakres faktów jak w MyHeritage).
- * Front używa go do etykiet (PL) i do pickera przy dodawaniu zdarzenia.
- * `tag` to znacznik GEDCOM (z prefiksem `_` dla rozszerzeń niestandardowych).
+ * Katalog typów zdarzeń osi czasu (zgodny z GEDCOM, zakres faktów jak w MyHeritage). Front używa go do etykiet (PL) i do pickera przy dodawaniu zdarzenia. `tag` to znacznik GEDCOM (z prefiksem `_` dla rozszerzeń niestandardowych).
  */
 
 import type { Locale } from './locale.js';

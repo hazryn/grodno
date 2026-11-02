@@ -1,8 +1,5 @@
 /**
- * Typ wartości daty GEDCOM — świadomie NIE goły `Date` (p. spec §12).
- * Daty genealogiczne bywają niepewne: "około 1900", "przed 1850", "między X a Y",
- * częściowe (sam rok / rok+miesiąc). Trzymamy surowy zapis + sparsowaną strukturę
- * + klucz sortowania. Round-trip do GEDCOM zachowuje `raw`.
+ * Typ wartości daty GEDCOM: świadomie NIE goły `Date` (p. spec §12). Daty genealogiczne bywają niepewne: "około 1900", "przed 1850", "między X a Y", częściowe (sam rok / rok+miesiąc). Trzymamy surowy zapis + sparsowaną strukturę + klucz sortowania. Round-trip do GEDCOM zachowuje `raw`.
  */
 
 import type { Locale } from './locale.js';
@@ -19,7 +16,7 @@ export type GedcomDateKind =
   | 'to' // TO y     (period, otwarty początek)
   | 'period' // FROM x TO y
   | 'interpreted' // INT
-  | 'phrase' // (tekst) — nieparsowalna
+  | 'phrase' // (tekst), nieparsowalna
   | 'unknown';
 
 export interface SimpleDate {
@@ -86,8 +83,7 @@ function parseSimpleDate(input: string): SimpleDate | undefined {
 }
 
 /**
- * Parsuje pełną wartość daty GEDCOM z modyfikatorami.
- * Zwraca zawsze obiekt (kind='unknown' / 'phrase' dla nieznanych), bez wyjątków.
+ * Parsuje pełną wartość daty GEDCOM z modyfikatorami. Zwraca zawsze obiekt (kind='unknown' / 'phrase' dla nieznanych), bez wyjątków.
  */
 export function parseGedcomDate(raw: string | null | undefined): GedcomDateValue | null {
   if (raw == null) return null;
@@ -144,8 +140,7 @@ export function parseGedcomDate(raw: string | null | undefined): GedcomDateValue
 }
 
 /**
- * Klucz sortowania (liczba YYYYMMDD, brak elementu = środek zakresu).
- * `null`, gdy nie da się ustalić roku — takie idą na koniec list chronologicznych.
+ * Klucz sortowania (liczba YYYYMMDD, brak elementu = środek zakresu). `null`, gdy nie da się ustalić roku: takie idą na koniec list chronologicznych.
  */
 export function gedcomDateSortKey(value: GedcomDateValue | null | undefined): number | null {
   if (!value) return null;

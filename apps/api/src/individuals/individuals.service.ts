@@ -540,6 +540,7 @@ export class IndividualsService {
       height: m.height,
       sortOrder: m.sortOrder,
       isAvatar: m.isAvatar,
+      ownerId: m.individualId ?? null,
       tags: tags.map(
         (t): MediaTagDto => ({
           id: t.id,
@@ -625,12 +626,19 @@ export class IndividualsService {
 
   /* ------------------------------------ zapis: galeria ------------------------------------ */
 
+  /** Galeria: zdjęcia osoby (ręczna kolejność), a za nimi cudze zdjęcia, na których jest oznaczona. */
   async listGallery(id: string): Promise<MediaDto[]> {
-    const rows = await this.mediaRepo.find({
+    const own = await this.mediaRepo.find({
       where: { individualId: id, isAvatar: false },
       order: { sortOrder: 'ASC', createdAt: 'ASC' },
     });
-    return Promise.all(rows.map((m) => this.toMediaDto(m)));
+    const ownIds = new Set(own.map((m) => m.id));
+    const tagged = await this.tagRepo.find({ where: { individualId: id } });
+    const taggedIds = [...new Set(tagged.map((t) => t.mediaId))].filter((mid) => !ownIds.has(mid));
+    const foreign = taggedIds.length
+      ? await this.mediaRepo.find({ where: { id: In(taggedIds), isAvatar: false }, order: { createdAt: 'ASC' } })
+      : [];
+    return Promise.all([...own, ...foreign].map((m) => this.toMediaDto(m)));
   }
 
   async uploadMedia(id: string, files: UploadedFile[]): Promise<MediaDto[]> {

@@ -101,6 +101,8 @@ export interface MediaDto {
   isAvatar: boolean;
   /** Oznaczenia osób na zdjęciu. */
   tags: MediaTagDto[];
+  /** Osoba, do której galerii zdjęcie należy; w galeriach innych osób pojawia się, bo są na nim oznaczone. */
+  ownerId?: string | null;
 }
 
 export interface SourceDto {

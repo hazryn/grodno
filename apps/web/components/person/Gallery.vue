@@ -24,6 +24,8 @@ const uploading = ref(false);
 
 // tryby tylko-do-odczytu
 const isReadonly = computed(() => props.readonly || props.preview);
+/** Zdjęcie z galerii innej osoby, pokazane tu, bo ta osoba jest na nim oznaczona (bez usuwania i sortowania). */
+const isForeign = (m: MediaDto) => !!m.ownerId && m.ownerId !== props.person.id;
 const PREVIEW_MAX = 6; // 2 rzędy × 3
 const visibleItems = computed(() => (props.preview ? items.value.slice(0, PREVIEW_MAX) : items.value));
 const extraCount = computed(() => (props.preview ? Math.max(0, items.value.length - PREVIEW_MAX) : 0));
@@ -171,10 +173,10 @@ async function removePhoto(m: MediaDto) {
         v-for="(m, index) in visibleItems"
         :key="m.id"
         class="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
-        :class="[{ 'opacity-40': dragIdx === index }, isReadonly ? '' : 'cursor-move']"
-        :draggable="!isReadonly"
-        @dragstart="!isReadonly && onDragStart(index)"
-        @dragover.prevent="!isReadonly && onDragOver(index)"
+        :class="[{ 'opacity-40': dragIdx === index }, isReadonly || isForeign(m) ? '' : 'cursor-move']"
+        :draggable="!isReadonly && !isForeign(m)"
+        @dragstart="!isReadonly && !isForeign(m) && onDragStart(index)"
+        @dragover.prevent="!isReadonly && !isForeign(m) && onDragOver(index)"
         @dragend="!isReadonly && onDragEnd()"
         @drop.prevent="!isReadonly && onDragEnd()"
       >
@@ -193,9 +195,9 @@ async function removePhoto(m: MediaDto) {
         >
           +{{ extraCount }}
         </button>
-        <!-- liczba oznaczeń -->
+        <!-- liczba oznaczeń; przy cudzym zdjęciu dopisek, że osoba jest na nim oznaczona -->
         <span v-if="m.tags.length" class="absolute left-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
-          ◰ {{ m.tags.length }}
+          ◰ {{ m.tags.length }}<template v-if="isForeign(m)"> · {{ $t('gallery.taggedHere') }}</template>
         </span>
         <!-- data -->
         <span v-if="m.takenDate" class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
@@ -215,7 +217,7 @@ async function removePhoto(m: MediaDto) {
           <button class="rounded bg-white/90 px-1.5 py-0.5 text-[11px] hover:bg-white" :title="$t('gallery.btnCaption')" @click="openEdit(m)">✎</button>
           <button class="rounded bg-white/90 px-1.5 py-0.5 text-[11px] hover:bg-white" :title="$t('gallery.btnTags')" @click="tagging = m">◰</button>
           <button class="rounded bg-white/90 px-1.5 py-0.5 text-[11px] hover:bg-white" :title="$t('gallery.btnSetAvatar')" @click="avatarFrom = m">☺</button>
-          <button class="rounded bg-rose-500/90 px-1.5 py-0.5 text-[11px] text-white hover:bg-rose-600" :title="$t('common.delete')" @click="removePhoto(m)">✕</button>
+          <button v-if="!isForeign(m)" class="rounded bg-rose-500/90 px-1.5 py-0.5 text-[11px] text-white hover:bg-rose-600" :title="$t('common.delete')" @click="removePhoto(m)">✕</button>
         </div>
       </div>
     </div>

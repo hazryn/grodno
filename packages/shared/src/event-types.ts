@@ -2,6 +2,8 @@
  * Katalog typów zdarzeń osi czasu (zgodny z GEDCOM, zakres faktów jak w MyHeritage). Front używa go do etykiet (PL) i do pickera przy dodawaniu zdarzenia. `tag` to znacznik GEDCOM (z prefiksem `_` dla rozszerzeń niestandardowych).
  */
 
+import type { EventDto } from './domain.js';
+import { gedcomDateCovers } from './gedcom-date.js';
 import type { Locale } from './locale.js';
 
 export type EventCategory =
@@ -144,6 +146,25 @@ export function eventTypeHasParticipants(tag: string): boolean {
 /** Zdarzenia pary (ślub/rozwód/zaręczyny…), edytowane na ekranie „Dane". */
 export function isCoupleEventType(tag: string): boolean {
   return BY_TAG[tag]?.category === 'family';
+}
+
+/** Czy zdarzenie pary zapisane na samej osobie (bez `partnershipId`, np. sprzed modelu par albo z importu) nic nie wnosi wobec zdarzeń jej par: para ma zdarzenie tego typu z datą co najmniej tak dokładną, a osobowe nie ma innego miejsca, opisu ani uczestników. Taki duplikat nie powinien się pokazywać drugi raz na osi czasu. */
+export function isRedundantCoupleEvent(
+  ev: Pick<EventDto, 'type' | 'date' | 'place' | 'value' | 'participants' | 'partnershipId'>,
+  pairEvents: Array<Pick<EventDto, 'type' | 'date' | 'place' | 'value' | 'partnershipId'>>,
+): boolean {
+  if (ev.partnershipId || !isCoupleEventType(ev.type) || ev.participants.length) return false;
+  const norm = (s: string | null | undefined) => s?.trim().toLowerCase() || null;
+  const place = norm(ev.place?.name);
+  const value = norm(ev.value);
+  return pairEvents.some(
+    (p) =>
+      !!p.partnershipId &&
+      p.type === ev.type &&
+      gedcomDateCovers(p.date, ev.date) &&
+      (!place || place === norm(p.place?.name)) &&
+      (!value || value === norm(p.value)),
+  );
 }
 
 /** Typy-atrybuty osoby (zawód, wojsko, wyznanie…), pokazywane w sekcji „Fakty", a nie na osi czasu. */

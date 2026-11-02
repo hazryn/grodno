@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import type {
@@ -19,7 +19,16 @@ import type {
   SpouseRelation,
   Union,
 } from '@rodno/shared';
-import { formatPersonName, gedcomDateSortKey, gedcomDateYear, parseGedcomDate } from '@rodno/shared';
+import {
+  formatPersonName,
+  gedcomDateCovers,
+  gedcomDatesCompatible,
+  gedcomDateSortKey,
+  gedcomDateYear,
+  isCoupleEventType,
+  isRedundantCoupleEvent,
+  parseGedcomDate,
+} from '@rodno/shared';
 import {
   Event,
   EventParticipant,
@@ -52,6 +61,8 @@ export interface EventInput {
   dateRaw?: string | null;
   placeName?: string | null;
   value?: string | null;
+  /** Para dla zdarzenia pary (ślub, rozwód), gdy osoba ma kilka związków; przy jednym związku dobierana sama. */
+  partnershipId?: string | null;
   participants?: Array<{
     individualId?: string | null;
     name?: string | null;
@@ -477,7 +488,10 @@ export class IndividualsService {
       };
     };
 
-    const eventDtos = events.map(toEventDto);
+    // Zdarzenie pary zapisane na samej osobie (stary zapis albo import), które para ma już u siebie, nie dubluje się na osi czasu.
+    const allEventDtos = events.map(toEventDto);
+    const pairEventDtos = allEventDtos.filter((e) => e.partnershipId);
+    const eventDtos = allEventDtos.filter((e) => !isRedundantCoupleEvent(e, pairEventDtos));
     const birth = eventDtos.find((e) => e.type === 'BIRT') ?? null;
     const death = eventDtos.find((e) => e.type === 'DEAT') ?? null;
 
@@ -879,23 +893,20 @@ export class IndividualsService {
 
   /* ------------------------------------ zapis: oś czasu ------------------------------------ */
 
-  /** Zdarzenia pary (wspólne dla obojga małżonków) wiszą na partnerstwie, nie na osobie. */
-  private static readonly COUPLE_EVENT_TYPES = new Set(['MARR', 'DIV', 'ENGA', 'MARB', 'ANUL']);
-
   async addEvent(individualId: string, input: EventInput): Promise<EventDto> {
     const indi = await this.indiRepo.findOne({ where: { id: individualId } });
     if (!indi) throw new NotFoundException(`Osoba ${individualId} nie istnieje`);
     const type = (input.type ?? 'EVEN').toUpperCase();
     const date = this.resolveDate(input);
 
-    // Ślub/rozwód itp. → podepnij do partnerstwa, jeśli osoba ma małżonka (widoczne u obojga).
-    let partnershipId: string | null = null;
-    if (IndividualsService.COUPLE_EVENT_TYPES.has(type)) {
-      const partnership = await this.partnerRepo.findOne({
-        where: [{ partnerAId: individualId }, { partnerBId: individualId }],
-        order: { sortOrder: 'ASC', createdAt: 'ASC' },
-      });
-      if (partnership) partnershipId = partnership.id;
+    // Zdarzenia pary (ślub, rozwód…) wiszą na partnerstwie, wspólnym dla obojga małżonków; na osobie zostają tylko, gdy nie ma ona związku w drzewie.
+    const partnershipId = isCoupleEventType(type)
+      ? await this.couplePartnershipFor(individualId, input.partnershipId)
+      : null;
+    if (partnershipId) {
+      // para ma już to zdarzenie: uzupełniamy je zamiast dopisywać drugi ślub
+      const same = await this.findSameCoupleEvent(partnershipId, type, date, input.placeName ?? null);
+      if (same) return this.mergeIntoCoupleEvent(same, input, date);
     }
 
     const e = this.eventRepo.create({
@@ -912,6 +923,72 @@ export class IndividualsService {
     await this.eventRepo.save(e);
     await this.saveParticipants(e.id, indi.treeId, input.participants);
     if (!partnershipId) await this.resyncVitals(individualId);
+    return this.getEventDto(e.id);
+  }
+
+  /** Para, do której trafia zdarzenie pary: wskazana (musi należeć do osoby), jedyny związek osoby albo null, gdy osoba nie ma związku w drzewie. Przy kilku związkach bez wskazania odmawiamy, żeby ślub nie trafił do przypadkowego małżeństwa. */
+  private async couplePartnershipFor(individualId: string, requested?: string | null): Promise<string | null> {
+    const partnerships = await this.partnerRepo.find({
+      where: [{ partnerAId: individualId }, { partnerBId: individualId }],
+    });
+    if (requested) {
+      if (!partnerships.some((p) => p.id === requested)) {
+        throw new BadRequestException(`Małżeństwo ${requested} nie należy do osoby ${individualId}`);
+      }
+      return requested;
+    }
+    if (partnerships.length > 1) {
+      throw new BadRequestException(
+        'Osoba ma kilka związków: podaj partnershipId albo uzupełnij ślub w zakładce „Dane" przy właściwym małżeństwie',
+      );
+    }
+    return partnerships[0]?.id ?? null;
+  }
+
+  /** Istniejące zdarzenie pary tego samego typu, które opisuje to samo: daty zgodne (jedna pusta albo jedna dokładniejsza) i to samo miejsce albo brak miejsca. Inna data lub inne miejsce to osobne zdarzenie (np. ślub cywilny i kościelny). */
+  private async findSameCoupleEvent(
+    partnershipId: string,
+    type: string,
+    date: GedcomDateValue | null,
+    placeName: string | null,
+  ): Promise<Event | null> {
+    const existing = await this.eventRepo.find({
+      where: { partnershipId, type },
+      order: { createdAt: 'ASC' },
+    });
+    const norm = (s: string | null | undefined) => s?.trim().toLowerCase() || null;
+    const place = norm(placeName);
+    return (
+      existing.find(
+        (e) => gedcomDatesCompatible(e.date, date) && (!place || !norm(e.placeName) || norm(e.placeName) === place),
+      ) ?? null
+    );
+  }
+
+  /** Uzupełnia istniejące zdarzenie pary nowym wpisem: dokładniejsza data, brakujące miejsce i opis, nowi uczestnicy. */
+  private async mergeIntoCoupleEvent(
+    e: Event,
+    input: EventInput,
+    date: GedcomDateValue | null,
+  ): Promise<EventDto> {
+    if (!gedcomDateCovers(e.date, date)) {
+      e.date = date;
+      e.sortKey = gedcomDateSortKey(date);
+    }
+    if (!e.placeName?.trim() && input.placeName?.trim()) e.placeName = input.placeName;
+    if (!e.value?.trim() && input.value?.trim()) e.value = input.value;
+    await this.eventRepo.save(e);
+    const known = await this.participantRepo.find({ where: { eventId: e.id } });
+    const fresh = (input.participants ?? []).filter(
+      (p) =>
+        (p.individualId || p.name) &&
+        !known.some((k) => (p.individualId ? k.individualId === p.individualId : !k.individualId && k.name === p.name)),
+    );
+    await this.saveParticipants(
+      e.id,
+      e.treeId,
+      fresh.map((p, i) => ({ ...p, sortOrder: known.length + i })),
+    );
     return this.getEventDto(e.id);
   }
 

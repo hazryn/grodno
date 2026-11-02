@@ -4,6 +4,8 @@ import {
   parseGedcomDate,
   gedcomDateSortKey,
   gedcomDateYear,
+  gedcomDateCovers,
+  gedcomDatesCompatible,
   formatGedcomDatePl,
 } from './gedcom-date.js';
 
@@ -63,4 +65,29 @@ test('unparseable falls back to unknown but keeps raw', () => {
   const d = parseGedcomDate('jakiś czas temu');
   assert.equal(d?.raw, 'jakiś czas temu');
   assert.ok(d?.kind === 'unknown' || d?.kind === 'exact');
+});
+
+test('covers: empty, same raw, more precise exact date', () => {
+  const full = parseGedcomDate('18 APR 1976');
+  const year = parseGedcomDate('1976');
+  assert.equal(gedcomDateCovers(full, null), true);
+  assert.equal(gedcomDateCovers(null, full), false);
+  assert.equal(gedcomDateCovers(full, parseGedcomDate('18 apr 1976')), true);
+  assert.equal(gedcomDateCovers(full, year), true);
+  assert.equal(gedcomDateCovers(year, full), false);
+  assert.equal(gedcomDateCovers(full, parseGedcomDate('1977')), false);
+  assert.equal(gedcomDateCovers(full, parseGedcomDate('19 APR 1976')), false);
+});
+
+test('covers: different kinds and phrases do not match', () => {
+  assert.equal(gedcomDateCovers(parseGedcomDate('1900'), parseGedcomDate('ABT 1900')), false);
+  assert.equal(gedcomDateCovers(parseGedcomDate('ABT 1900'), parseGedcomDate('ABT 1900')), true);
+  assert.equal(gedcomDateCovers(parseGedcomDate('BET 1900 AND 1910'), parseGedcomDate('BET 1900 AND 1911')), false);
+  assert.equal(gedcomDateCovers(parseGedcomDate('(przed wojną)'), parseGedcomDate('(po wojnie)')), false);
+});
+
+test('compatible: one empty or one covers the other', () => {
+  assert.equal(gedcomDatesCompatible(null, parseGedcomDate('21 JUN 1986')), true);
+  assert.equal(gedcomDatesCompatible(parseGedcomDate('1986'), parseGedcomDate('21 JUN 1986')), true);
+  assert.equal(gedcomDatesCompatible(parseGedcomDate('22 DEC 1982'), parseGedcomDate('21 JUN 1986')), false);
 });

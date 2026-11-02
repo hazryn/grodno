@@ -9,6 +9,8 @@ export {
   parseGedcomDate,
   gedcomDateSortKey,
   gedcomDateYear,
+  gedcomDateCovers,
+  gedcomDatesCompatible,
   formatGedcomDate,
   formatGedcomDatePl,
   MONTH_NAMES,
@@ -42,6 +44,7 @@ export {
   eventTypeHasParticipants,
   isCoupleEventType,
   isFactEventType,
+  isRedundantCoupleEvent,
 } from './event-types.js';
 export type { EventCategory, EventTypeDef } from './event-types.js';
 

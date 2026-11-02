@@ -159,6 +159,32 @@ export function gedcomDateYear(value: GedcomDateValue | null | undefined): numbe
   return y ?? null;
 }
 
+const SIMPLE_KEYS = ['year', 'month', 'day'] as const;
+
+/** Czy data `a` zawiera całą informację daty `b`: `b` pusta, ten sam zapis albo ten sam rodzaj i `a` ma te same lub dokładniejsze pola (np. „18 APR 1976” pokrywa „1976”, ale nie „1977”). */
+export function gedcomDateCovers(
+  a: GedcomDateValue | null | undefined,
+  b: GedcomDateValue | null | undefined,
+): boolean {
+  if (!b) return true;
+  if (!a) return false;
+  if (a.raw.trim().toUpperCase() === b.raw.trim().toUpperCase()) return true;
+  // fraza bez sparsowanej daty pasuje tylko przy identycznym zapisie (sprawdzone wyżej)
+  if (a.kind !== b.kind || (!b.date && !b.end)) return false;
+  const covers = (x?: SimpleDate, y?: SimpleDate) => !y || (!!x && SIMPLE_KEYS.every((k) => y[k] === undefined || x[k] === y[k]));
+  const same = (x?: SimpleDate, y?: SimpleDate) => covers(x, y) && covers(y, x);
+  if (a.kind === 'exact') return covers(a.date, b.date);
+  return same(a.date, b.date) && same(a.end, b.end);
+}
+
+/** Czy dwie daty mogą opisywać to samo zdarzenie: jedna pusta albo jedna pokrywa drugą. */
+export function gedcomDatesCompatible(
+  a: GedcomDateValue | null | undefined,
+  b: GedcomDateValue | null | undefined,
+): boolean {
+  return gedcomDateCovers(a, b) || gedcomDateCovers(b, a);
+}
+
 const KIND_PREFIX: Record<Locale, Partial<Record<GedcomDateKind, string>>> = {
   pl: { about: 'ok. ', calculated: 'wyl. ', estimated: 'sz. ', before: 'przed ', after: 'po ' },
   en: { about: 'c. ', calculated: 'calc. ', estimated: 'est. ', before: 'before ', after: 'after ' },

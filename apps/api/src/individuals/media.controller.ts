@@ -18,11 +18,11 @@ import { IndividualsService } from './individuals.service';
 export class MediaController {
   constructor(private readonly service: IndividualsService) {}
 
-  /** Edytuj opis / datę zdjęcia. */
+  /** Edytuj tytuł / opis / transkrypcję / datę zdjęcia. */
   @Patch(':id')
   patch(
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() body: { caption?: string | null; takenDate?: GedcomDateValue | string | null },
+    @Body() body: { title?: string | null; caption?: string | null; transcription?: string | null; takenDate?: GedcomDateValue | string | null },
   ): Promise<MediaDto> {
     return this.service.patchMedia(id, body);
   }

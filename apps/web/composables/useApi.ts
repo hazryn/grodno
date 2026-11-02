@@ -157,7 +157,7 @@ export function useApi() {
 
     patchMedia: (
       mediaId: string,
-      patch: { caption?: string | null; takenDate?: GedcomDateValue | string | null },
+      patch: { title?: string | null; caption?: string | null; transcription?: string | null; takenDate?: GedcomDateValue | string | null },
     ) => send<MediaDto>(`/media/${mediaId}`, 'PATCH', patch),
 
     putMediaTags: (mediaId: string, tags: Array<Partial<MediaTagDto>>) =>

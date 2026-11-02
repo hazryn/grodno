@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import VueEasyLightbox from 'vue-easy-lightbox';
-import { type GedcomDateValue, type IndividualDto, type MediaDto } from '@rodno/shared';
+import { type GedcomDateValue, type IndividualDto, type MediaDto, type MediaTagDto } from '@rodno/shared';
 
 /**
  * Galeria osoby. Tryby: edycja (sort/upload/opis/oznaczanie/avatar/usuwanie), `readonly` (tylko podgląd + lightbox), `preview` (read-only, max 2 rzędy + „Otwórz galerię"). We wszystkich trybach można pobrać plik w pełnej rozdzielczości.
@@ -36,10 +36,56 @@ const lbVisible = ref(false);
 const lbIndex = ref(0);
 const lbImgs = computed(() => items.value.map((m) => m.url || ''));
 const lbDownload = computed(() => items.value[lbIndex.value]?.downloadUrl ?? null);
+// panel opisu w lightboksie: tytuł, data, opis, oznaczone osoby, transkrypcja
+const lbItem = computed(() => items.value[lbIndex.value] ?? null);
+const lbInfoOpen = ref(true);
+const lbTranscriptOpen = ref(false);
+type LbPerson = { key: string; name: string; tags: MediaTagDto[] };
+const lbPeople = computed<LbPerson[]>(() => {
+  const byKey = new Map<string, LbPerson>();
+  for (const t of lbItem.value?.tags ?? []) {
+    if (!t.name) continue;
+    const key = t.individualId ?? t.name;
+    const p = byKey.get(key) ?? { key, name: t.name, tags: [] };
+    p.tags.push(t);
+    byKey.set(key, p);
+  }
+  return [...byKey.values()];
+});
+const lbHasInfo = computed(() => {
+  const m = lbItem.value;
+  return !!m && !!(m.title || m.caption || m.transcription || m.takenDate || lbPeople.value.length);
+});
+
+// podświetlenie ramek oznaczenia na obrazku lightboxa po najechaniu na osobę w panelu; pozycja liczona z prostokąta obrazka co klatkę, bo lightbox animuje zoom i przesuwanie
+const lbHover = ref<LbPerson | null>(null);
+const lbBoxes = ref<Array<{ left: number; top: number; width: number; height: number }>>([]);
+let lbRaf = 0;
+function trackBoxes() {
+  const img = document.querySelector<HTMLImageElement>('.vel-modal .vel-img');
+  const p = lbHover.value;
+  if (!img || !p) {
+    lbBoxes.value = [];
+    return;
+  }
+  const r = img.getBoundingClientRect();
+  lbBoxes.value = p.tags.map((t) => ({ left: r.left + t.x * r.width, top: r.top + t.y * r.height, width: t.w * r.width, height: t.h * r.height }));
+  lbRaf = requestAnimationFrame(trackBoxes);
+}
+function hoverPerson(p: LbPerson | null) {
+  cancelAnimationFrame(lbRaf);
+  lbHover.value = p;
+  if (p) trackBoxes();
+  else lbBoxes.value = [];
+}
+watch([lbVisible, lbIndex], () => hoverPerson(null));
+onBeforeUnmount(() => cancelAnimationFrame(lbRaf));
 
 // modale
 const editing = ref<MediaDto | null>(null);
+const editTitle = ref('');
 const editCaption = ref('');
+const editTranscription = ref('');
 const editDate = ref<GedcomDateValue | null>(null);
 const tagging = ref<MediaDto | null>(null);
 const avatarFrom = ref<MediaDto | null>(null);
@@ -100,14 +146,18 @@ function openLightbox(i: number) {
 
 function openEdit(m: MediaDto) {
   editing.value = m;
+  editTitle.value = m.title ?? '';
   editCaption.value = m.caption ?? '';
+  editTranscription.value = m.transcription ?? '';
   editDate.value = m.takenDate;
 }
 async function saveEdit() {
   if (!editing.value) return;
   try {
     const updated = await api.patchMedia(editing.value.id, {
+      title: editTitle.value.trim() || null,
       caption: editCaption.value.trim() || null,
+      transcription: editTranscription.value.trim() || null,
       takenDate: editDate.value,
     });
     items.value = items.value.map((m) => (m.id === updated.id ? updated : m));
@@ -231,6 +281,61 @@ async function removePhoto(m: MediaDto) {
           :href="lbDownload"
           class="fixed left-4 top-4 z-[10000] rounded-lg bg-black/60 px-3 py-1.5 text-sm font-medium text-white hover:bg-black/80"
         >⤓ {{ $t('gallery.download') }}</a>
+        <!-- ramki oznaczenia osoby wskazanej w panelu opisu -->
+        <template v-if="lbVisible">
+          <div
+            v-for="(b, i) in lbBoxes"
+            :key="i"
+            class="pointer-events-none fixed z-[10000] rounded-md border-[3px] border-amber-400 bg-amber-300/20 shadow-[0_0_18px_4px_rgba(251,191,36,0.75)]"
+            :style="{ left: `${b.left - 4}px`, top: `${b.top - 4}px`, width: `${b.width + 8}px`, height: `${b.height + 8}px` }"
+          />
+        </template>
+        <!-- opis zdjęcia (np. który to akt, kto, z którego roku) i transkrypcja; odsunięty od przycisku zamknięcia i strzałki „dalej" -->
+        <template v-if="lbVisible && lbItem && lbHasInfo">
+          <aside
+            v-if="lbInfoOpen"
+            class="fixed right-16 top-16 z-[10000] flex max-h-[calc(100vh-9rem)] w-[26rem] max-w-[calc(100vw-5rem)] flex-col overflow-hidden rounded-xl bg-white/95 text-slate-800 shadow-2xl"
+            @wheel.stop
+          >
+            <div class="flex items-start gap-2 border-b border-slate-200 px-4 py-3">
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold leading-snug">{{ lbItem.title || lbItem.filename }}</p>
+                <p v-if="lbItem.takenDate" class="mt-0.5 text-xs text-slate-500">{{ formatDate(lbItem.takenDate) }}</p>
+              </div>
+              <button class="rounded px-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" :title="$t('gallery.lbHideInfo')" :aria-label="$t('gallery.lbHideInfo')" @click="lbInfoOpen = false">✕</button>
+            </div>
+            <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
+              <p v-if="lbItem.caption" class="whitespace-pre-line leading-relaxed text-slate-700">{{ lbItem.caption }}</p>
+              <div v-if="lbPeople.length">
+                <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('gallery.lbPeople') }}</p>
+                <!-- najechanie (mysz) lub dotknięcie podświetla, w którym miejscu zdjęcia/aktu jest ta osoba -->
+                <div class="flex flex-wrap gap-1">
+                  <button
+                    v-for="p in lbPeople"
+                    :key="p.key"
+                    type="button"
+                    class="rounded-full px-2 py-0.5 text-xs text-slate-700 transition"
+                    :class="lbHover?.key === p.key ? 'bg-amber-300' : 'bg-slate-100 hover:bg-amber-200'"
+                    @pointerenter="(e: PointerEvent) => e.pointerType === 'mouse' && hoverPerson(p)"
+                    @pointerleave="(e: PointerEvent) => e.pointerType === 'mouse' && hoverPerson(null)"
+                    @click="hoverPerson(lbHover?.key === p.key ? null : p)"
+                  >{{ p.name }}</button>
+                </div>
+              </div>
+              <div v-if="lbItem.transcription">
+                <button class="flex w-full items-center justify-between text-xs font-semibold uppercase tracking-wide text-sky-700 hover:text-sky-900" @click="lbTranscriptOpen = !lbTranscriptOpen">
+                  <span>{{ $t('gallery.transcription') }}</span><span>{{ lbTranscriptOpen ? '▾' : '▸' }}</span>
+                </button>
+                <p v-if="lbTranscriptOpen" class="mt-2 whitespace-pre-line rounded-lg bg-amber-50 p-3 font-serif text-[13px] leading-relaxed text-slate-800">{{ lbItem.transcription }}</p>
+              </div>
+            </div>
+          </aside>
+          <button
+            v-else
+            class="fixed right-16 top-16 z-[10000] rounded-lg bg-black/60 px-3 py-1.5 text-sm font-medium text-white hover:bg-black/80"
+            @click="lbInfoOpen = true"
+          >ⓘ {{ $t('gallery.lbShowInfo') }}</button>
+        </template>
       </Teleport>
     </ClientOnly>
 
@@ -241,9 +346,13 @@ async function removePhoto(m: MediaDto) {
       </div>
     </CommonModal>
 
-    <!-- edycja opisu + daty -->
-    <CommonModal :open="!!editing" :title="$t('gallery.editTitle')" max-width="max-w-sm" :close-on-backdrop="false" @close="editing = null">
+    <!-- edycja tytułu, opisu, daty i transkrypcji -->
+    <CommonModal :open="!!editing" :title="$t('gallery.editTitle')" max-width="max-w-lg" :close-on-backdrop="false" @close="editing = null">
       <div class="space-y-3 p-5">
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('gallery.titleLabel') }}</span>
+          <input v-model="editTitle" type="text" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+        </label>
         <label class="block">
           <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('gallery.captionLabel') }}</span>
           <textarea v-model="editCaption" rows="2" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
@@ -252,6 +361,10 @@ async function removePhoto(m: MediaDto) {
           <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('gallery.dateLabel') }}</span>
           <PersonGedcomDateInput v-model="editDate" />
         </div>
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('gallery.transcriptionLabel') }}</span>
+          <textarea v-model="editTranscription" rows="8" class="w-full rounded-lg border border-slate-200 px-3 py-2 font-serif text-sm" />
+        </label>
       </div>
       <template #footer>
         <div class="flex justify-end gap-2">

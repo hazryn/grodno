@@ -535,6 +535,7 @@ export class IndividualsService {
       url: this.media.presign(m.storageKey ?? m.filename),
       downloadUrl: this.media.presignDownload(m.originalKey ?? m.storageKey, this.downloadName(m)),
       caption: m.caption,
+      transcription: m.transcription ?? null,
       takenDate: m.takenDate,
       width: m.width,
       height: m.height,
@@ -671,11 +672,13 @@ export class IndividualsService {
 
   async patchMedia(
     mediaId: string,
-    input: { caption?: string | null; takenDate?: GedcomDateValue | string | null },
+    input: { title?: string | null; caption?: string | null; transcription?: string | null; takenDate?: GedcomDateValue | string | null },
   ): Promise<MediaDto> {
     const m = await this.mediaRepo.findOne({ where: { id: mediaId } });
     if (!m) throw new NotFoundException(`Media ${mediaId} nie istnieje`);
+    if (input.title !== undefined) m.title = input.title;
     if (input.caption !== undefined) m.caption = input.caption;
+    if (input.transcription !== undefined) m.transcription = input.transcription;
     if (input.takenDate !== undefined) {
       m.takenDate =
         typeof input.takenDate === 'string'

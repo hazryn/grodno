@@ -91,6 +91,8 @@ export interface MediaDto {
   downloadUrl: string | null;
   /** Opis zdjęcia. */
   caption: string | null;
+  /** Transkrypcja / tłumaczenie treści (np. aktu metrykalnego); null, gdy brak. */
+  transcription: string | null;
   /** Data wykonania zdjęcia (typ GEDCOM, bywa przybliżona). */
   takenDate: GedcomDateValue | null;
   width: number | null;

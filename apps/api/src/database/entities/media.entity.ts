@@ -64,6 +64,10 @@ export class Media {
   @Column({ type: 'text', nullable: true })
   caption: string | null;
 
+  /** Transkrypcja / tłumaczenie treści (np. aktu metrykalnego), pokazywana w lightboksie. */
+  @Column({ type: 'text', nullable: true })
+  transcription: string | null;
+
   /** Data wykonania zdjęcia (typ GEDCOM, bywa przybliżona). */
   @Column({ type: 'jsonb', nullable: true })
   takenDate: GedcomDateValue | null;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import VueEasyLightbox from 'vue-easy-lightbox';
-import { isCoupleEventType, type EventDto, type IndividualDto, type WorkExperience } from '@rodno/shared';
+import { isCoupleEventType, isFactEventType, type EventDto, type IndividualDto, type WorkExperience } from '@rodno/shared';
 
 const { t } = useI18n();
 const { formatDate, eventLabel } = useDomainLabels();
@@ -81,7 +81,18 @@ function onAvatarSaved(updated: IndividualDto) {
 }
 
 // oś czasu pokazuje też zdarzenia pary (ślub itp.); edytuje się je na ekranie „Dane"
-const visibleEvents = computed(() => data.value?.events ?? []);
+const visibleEvents = computed(() => data.value?.events.filter((e) => !isFactEventType(e.type)) ?? []);
+/** Fakty (zawód, służba wojskowa, wyznanie…) zgrupowane po typie, w kolejności pierwszego wystąpienia. */
+const factGroups = computed(() => {
+  const groups = new Map<string, EventDto[]>();
+  for (const e of data.value?.events ?? []) {
+    if (!isFactEventType(e.type)) continue;
+    const list = groups.get(e.type) ?? [];
+    list.push(e);
+    groups.set(e.type, list);
+  }
+  return [...groups.entries()].map(([type, items]) => ({ type, items }));
+});
 /** Małżonek przy zdarzeniu pary (do podpisu „z …" na osi czasu). */
 function coupleSpouse(ev: EventDto) {
   if (!isCoupleEventType(ev.type)) return null;
@@ -317,6 +328,23 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
 
         <!-- galeria (podgląd: max 2 rzędy + „Otwórz galerię") -->
         <PersonGallery :person="data" preview />
+
+        <!-- fakty (zawód, służba wojskowa, wyznanie…) -->
+        <section v-if="factGroups.length">
+          <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('person.sectionFacts') }}</h3>
+          <dl class="space-y-3">
+            <div v-for="g in factGroups" :key="g.type">
+              <dt class="text-sm font-medium text-slate-700">{{ eventLabel(g.type) }}</dt>
+              <dd v-for="f in g.items" :key="f.id" class="mt-1 border-l-2 border-slate-100 pl-3">
+                <div class="flex flex-wrap items-baseline gap-x-2">
+                  <span v-if="f.value" class="text-sm text-slate-600">{{ f.value }}</span>
+                  <span v-if="f.date" class="text-xs text-slate-400">{{ formatDate(f.date) }}</span>
+                </div>
+                <div v-if="f.place" class="text-xs text-slate-400">⌖ {{ f.place.name }}</div>
+              </dd>
+            </div>
+          </dl>
+        </section>
 
         <!-- oś czasu -->
         <section>

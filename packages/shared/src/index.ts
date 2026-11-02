@@ -41,6 +41,7 @@ export {
   eventCategoryLabel,
   eventTypeHasParticipants,
   isCoupleEventType,
+  isFactEventType,
 } from './event-types.js';
 export type { EventCategory, EventTypeDef } from './event-types.js';
 

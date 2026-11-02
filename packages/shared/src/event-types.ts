@@ -145,3 +145,10 @@ export function eventTypeHasParticipants(tag: string): boolean {
 export function isCoupleEventType(tag: string): boolean {
   return BY_TAG[tag]?.category === 'family';
 }
+
+/** Typy-atrybuty osoby (zawód, wojsko, wyznanie…), pokazywane w sekcji „Fakty", a nie na osi czasu. */
+const FACT_TAGS = new Set(['OCCU', 'EDUC', '_MILT', 'RESI', 'RELI', 'NATI', 'TITL', 'PROP', 'DSCR', 'CAUS', 'IDNO']);
+
+export function isFactEventType(tag: string): boolean {
+  return FACT_TAGS.has(tag);
+}

@@ -24,6 +24,8 @@ export interface PersonCard {
   /** Pełny zapis miejsca do tooltipa. */
   birthplaceFull: string | null;
   photoUrl: string | null;
+  /** Zastępczy avatar, gdy brak zdjęcia: pierwszy skan/zdjęcie z galerii (np. akt metrykalny), w którym osoba jest właścicielem lub jest oznaczona. */
+  docPhotoUrl: string | null;
   /** Link do profilu LinkedIn (badge na kafelku), jeśli podany. */
   linkedinUrl: string | null;
   /** Link do profilu Facebook (badge na kafelku), jeśli podany. */

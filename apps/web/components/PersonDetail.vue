@@ -21,6 +21,8 @@ const loading = ref(false);
 const editing = ref(false);
 const avatarModal = ref(false);
 const avatarLb = ref(false); // lightbox powiększenia avatara
+// zastępczy avatar (skan aktu z galerii) otwiera lightbox galerii, z opisem i transkrypcją
+const galleryPreview = ref<{ openLightbox: (i: number) => void } | null>(null);
 
 // „Napisz wiadomość": tylko żyjąca osoba z kontem, i nie do samego siebie.
 const canMessage = computed(
@@ -152,8 +154,23 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
               :class="{ 'cursor-zoom-in': !editing }"
               @click="!editing && (avatarLb = true)"
             />
+            <img
+              v-else-if="data.docPhotoUrl"
+              :src="data.docPhotoUrl"
+              :alt="data.primaryName"
+              :title="$t('person.docAvatar')"
+              class="h-full w-full object-cover sepia-[.4]"
+              :class="{ 'cursor-zoom-in': !editing }"
+              @click="!editing && galleryPreview?.openLightbox(0)"
+            />
             <span v-else>{{ initials(data.primaryName) }}</span>
           </div>
+          <span
+            v-if="!data.photoUrl && data.docPhotoUrl"
+            class="pointer-events-none absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-white shadow ring-2 ring-white"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg>
+          </span>
           <button
             v-if="editing"
             class="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-sky-600 text-xs text-white shadow hover:bg-sky-700"
@@ -327,7 +344,7 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
         </section>
 
         <!-- galeria (podgląd: max 2 rzędy + „Otwórz galerię") -->
-        <PersonGallery :person="data" preview />
+        <PersonGallery ref="galleryPreview" :person="data" preview />
 
         <!-- fakty (zawód, służba wojskowa, wyznanie…) -->
         <section v-if="factGroups.length">

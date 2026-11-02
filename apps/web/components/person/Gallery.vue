@@ -143,6 +143,8 @@ function openLightbox(i: number) {
   lbIndex.value = i;
   lbVisible.value = true;
 }
+// zastępczy avatar w nagłówku profilu otwiera ten lightbox
+defineExpose({ openLightbox });
 
 function openEdit(m: MediaDto) {
   editing.value = m;

@@ -165,6 +165,8 @@ export interface IndividualDto {
   events: EventDto[];
   media: MediaDto[];
   photoUrl: string | null;
+  /** Zastępczy avatar, gdy brak zdjęcia: pierwszy skan/zdjęcie z galerii (np. akt metrykalny); null, gdy jest `photoUrl` albo galeria pusta. */
+  docPhotoUrl?: string | null;
   /** Notka biograficzna (wolny tekst). */
   bio: string | null;
   /** Kontakt / social. E-maili może być wiele. */

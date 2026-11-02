@@ -214,8 +214,24 @@ function roleRing(node: PositionedNode): string {
                 class="h-full w-full object-cover"
                 loading="lazy"
               />
+              <!-- brak zdjęcia, ale jest skan aktu / zdjęcie w galerii: pokazujemy je zamiast inicjałów -->
+              <img
+                v-else-if="node.card.docPhotoUrl"
+                :src="node.card.docPhotoUrl"
+                :alt="node.card.name"
+                class="h-full w-full object-cover sepia-[.4]"
+                loading="lazy"
+              />
               <span v-else>{{ initials(node.card) }}</span>
             </div>
+            <!-- znacznik „to skan/dokument, nie zdjęcie osoby" -->
+            <span
+              v-if="!node.card.photoUrl && node.card.docPhotoUrl"
+              class="pointer-events-none absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-white shadow ring-2 ring-white"
+              title="Skan aktu / zdjęcie z galerii"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></svg>
+            </span>
             <!-- badge social (klik → profil, w nowej karcie). Facebook ma pierwszeństwo nad LinkedIn. -->
             <a
               v-if="node.card.facebookUrl"

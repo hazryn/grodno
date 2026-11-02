@@ -227,7 +227,8 @@
     "timelineEmpty": "Brak zdarzeń.",
     "timelineSpouse": "z",
     "center": "⌖ Centruj w drzewie",
-    "changeAvatar": "Zmień avatar"
+    "changeAvatar": "Zmień avatar",
+    "docAvatar": "Skan aktu / zdjęcie z galerii, kliknij, aby otworzyć"
   },
   "editForm": {
     "firstName": "Imię",

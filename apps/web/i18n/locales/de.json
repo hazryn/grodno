@@ -227,7 +227,8 @@
     "timelineEmpty": "Keine Ereignisse.",
     "timelineSpouse": "mit",
     "center": "⌖ Im Stammbaum zentrieren",
-    "changeAvatar": "Avatar ändern"
+    "changeAvatar": "Avatar ändern",
+    "docAvatar": "Urkundenscan / Galeriefoto, zum Öffnen klicken"
   },
   "editForm": {
     "firstName": "Vorname",

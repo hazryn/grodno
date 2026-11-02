@@ -104,7 +104,8 @@ export class IndividualsService {
       hasParents: indi.hasParents,
       childCount: indi.childCount,
       isLiving: indi.isLiving,
-      hasAccount: false, // uzupełniane wsadowo w markAccounts (jedno zapytanie na payload)
+      hasAccount: false, // uzupełniane wsadowo w decorateCards (jedno zapytanie na payload)
+      docPhotoUrl: null, // j.w.: skan aktu / zdjęcie z galerii, gdy brak avatara
     };
   }
 
@@ -121,6 +122,42 @@ export class IndividualsService {
       cards.push(...u.children);
     }
     return cards;
+  }
+
+  /** Uzupełnia na kartach pola liczone wsadowo dla całego payloadu: konto w aplikacji i zastępczy avatar ze skanu. */
+  private async decorateCards(cards: PersonCard[]): Promise<void> {
+    await this.markAccounts(cards);
+    const noPhoto = cards.filter((c) => !c.photoUrl);
+    const keys = await this.firstMediaKeys(noPhoto.map((c) => c.id));
+    for (const c of noPhoto) c.docPhotoUrl = this.media.presign(keys.get(c.id));
+  }
+
+  /** Pierwsze zdjęcie z galerii (własne, potem to, na którym osoba jest oznaczona) dla każdej z osób: klucz MinIO, maks. trzy zapytania. Służy za zastępczy avatar, gdy osoba nie ma zdjęcia, np. skan aktu. */
+  private async firstMediaKeys(ids: string[]): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    const unique = [...new Set(ids)];
+    if (!unique.length) return out;
+    const own = await this.mediaRepo.find({
+      where: { individualId: In(unique), isAvatar: false },
+      select: ['id', 'individualId', 'storageKey'],
+      order: { sortOrder: 'ASC', createdAt: 'ASC' },
+    });
+    for (const m of own) if (m.individualId && m.storageKey && !out.has(m.individualId)) out.set(m.individualId, m.storageKey);
+    const rest = unique.filter((id) => !out.has(id));
+    if (!rest.length) return out;
+    const tags = await this.tagRepo.find({ where: { individualId: In(rest) }, select: ['mediaId', 'individualId'] });
+    if (!tags.length) return out;
+    const media = await this.mediaRepo.find({
+      where: { id: In([...new Set(tags.map((t) => t.mediaId))]), isAvatar: false },
+      select: ['id', 'storageKey', 'createdAt'],
+      order: { createdAt: 'ASC' },
+    });
+    const keyById = new Map(media.filter((m) => m.storageKey).map((m) => [m.id, m.storageKey as string]));
+    for (const t of tags) {
+      const key = keyById.get(t.mediaId);
+      if (t.individualId && key && !out.has(t.individualId)) out.set(t.individualId, key);
+    }
+    return out;
   }
 
   /** Ustawia hasAccount na kartach: JEDNO zapytanie o aktywne konta dla podanych osób. */
@@ -305,7 +342,7 @@ export class IndividualsService {
     const indi = await this.indiRepo.findOne({ where: { id } });
     if (!indi) throw new NotFoundException(`Osoba ${id} nie istnieje`);
     const { bundle } = await this.buildBundle(indi, true, locale);
-    await this.markAccounts(this.bundleCards(bundle));
+    await this.decorateCards(this.bundleCards(bundle));
     return bundle;
   }
 
@@ -357,7 +394,7 @@ export class IndividualsService {
 
     const allCards: PersonCard[] = [];
     for (const bundle of map.values()) allCards.push(...this.bundleCards(bundle));
-    await this.markAccounts(allCards);
+    await this.decorateCards(allCards);
 
     return { focal: focal.id, bundles: [...map.values()] };
   }
@@ -472,6 +509,7 @@ export class IndividualsService {
       events: eventDtos,
       media,
       photoUrl: this.media.presign(indi.photoUrl),
+      docPhotoUrl: indi.photoUrl ? null : this.media.presign((await this.firstMediaKeys([id])).get(id)),
       bio: indi.bio ?? null,
       linkedinUrl: indi.linkedinUrl,
       xUrl: indi.xUrl,
@@ -1049,7 +1087,7 @@ export class IndividualsService {
         take,
       });
       const cards = rows.map((r) => this.toCard(r, locale));
-      await this.markAccounts(cards);
+      await this.decorateCards(cards);
       return cards;
     }
     // Każde słowo musi pasować do nazwiska głównego ALBO do któregoś wariantu w jsonb `names` (po ślubie, panieńskie, aka), w dowolnej kolejności: „Przemysław Szejna" znajdzie też „Szejna Przemysław".
@@ -1066,7 +1104,7 @@ export class IndividualsService {
     });
     const rows = await qb.orderBy('i.primaryName', 'ASC').take(take).getMany();
     const cards = rows.map((r) => this.toCard(r, locale));
-    await this.markAccounts(cards);
+    await this.decorateCards(cards);
     return cards;
   }
 }

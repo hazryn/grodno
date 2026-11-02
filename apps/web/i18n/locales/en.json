@@ -227,7 +227,8 @@
     "timelineEmpty": "No events.",
     "timelineSpouse": "with",
     "center": "⌖ Center in tree",
-    "changeAvatar": "Change avatar"
+    "changeAvatar": "Change avatar",
+    "docAvatar": "Record scan / gallery photo, click to open"
   },
   "editForm": {
     "firstName": "First name",

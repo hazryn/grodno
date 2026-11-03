@@ -191,6 +191,25 @@ const KIND_PREFIX: Record<Locale, Partial<Record<GedcomDateKind, string>>> = {
   de: { about: 'um ', calculated: 'ber. ', estimated: 'gesch. ', before: 'vor ', after: 'nach ' },
 };
 
+/** Przedrostki krótkiej formy roku (kafelki drzewa, lata życia): wszystkie daty szacowane jako „ok.”, do tego „przed” i „po”. */
+const YEAR_PREFIX: Record<Locale, Partial<Record<GedcomDateKind, string>>> = {
+  pl: { about: 'ok. ', calculated: 'ok. ', estimated: 'ok. ', before: 'przed ', after: 'po ' },
+  en: { about: 'c. ', calculated: 'c. ', estimated: 'c. ', before: 'before ', after: 'after ' },
+  de: { about: 'um ', calculated: 'um ', estimated: 'um ', before: 'vor ', after: 'nach ' },
+};
+
+/** Sam rok z przedrostkiem niepewności, np. „ok. 1818”, „przed 1850”, przedział „1866/1878”; null, gdy roku nie da się ustalić. */
+export function gedcomYearLabel(value: GedcomDateValue | null | undefined, locale: Locale = 'pl'): string | null {
+  const year = gedcomDateYear(value);
+  if (year == null) return null;
+  // przedział lat („między 1866 a 1878”) w skrócie „1866/1878”
+  const end = value?.end?.year;
+  if ((value?.kind === 'between' || value?.kind === 'period') && value.date?.year != null && end != null && end !== value.date.year) {
+    return `${value.date.year}/${end}`;
+  }
+  return (value ? YEAR_PREFIX[locale][value.kind] ?? '' : '') + year;
+}
+
 /** Słowa łączące zakresy: [between/period start, between/period join, from, to]. */
 const DATE_WORDS: Record<Locale, { btw: string; and: string; from: string; to: string; fromOpen: string; toOpen: string }> = {
   pl: { btw: 'między', and: 'a', from: 'od', to: 'do', fromOpen: 'od', toOpen: 'do' },

@@ -6,6 +6,7 @@ import {
   gedcomDateYear,
   gedcomDateCovers,
   gedcomDatesCompatible,
+  gedcomYearLabel,
   formatGedcomDatePl,
 } from './gedcom-date.js';
 
@@ -90,4 +91,13 @@ test('compatible: one empty or one covers the other', () => {
   assert.equal(gedcomDatesCompatible(null, parseGedcomDate('21 JUN 1986')), true);
   assert.equal(gedcomDatesCompatible(parseGedcomDate('1986'), parseGedcomDate('21 JUN 1986')), true);
   assert.equal(gedcomDatesCompatible(parseGedcomDate('22 DEC 1982'), parseGedcomDate('21 JUN 1986')), false);
+});
+
+test('year label: approximate and bounded years get a prefix', () => {
+  assert.equal(gedcomYearLabel(parseGedcomDate('18 APR 1976')), '1976');
+  assert.equal(gedcomYearLabel(parseGedcomDate('ABT 1818')), 'ok. 1818');
+  assert.equal(gedcomYearLabel(parseGedcomDate('EST 1818'), 'en'), 'c. 1818');
+  assert.equal(gedcomYearLabel(parseGedcomDate('BEF 1850')), 'przed 1850');
+  assert.equal(gedcomYearLabel(parseGedcomDate('BET 1866 AND 1878')), '1866/1878');
+  assert.equal(gedcomYearLabel(null), null);
 });

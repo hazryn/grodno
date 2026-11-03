@@ -11,6 +11,7 @@ export {
   gedcomDateYear,
   gedcomDateCovers,
   gedcomDatesCompatible,
+  gedcomYearLabel,
   formatGedcomDate,
   formatGedcomDatePl,
   MONTH_NAMES,

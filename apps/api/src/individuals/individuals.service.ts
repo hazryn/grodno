@@ -25,6 +25,7 @@ import {
   gedcomDatesCompatible,
   gedcomDateSortKey,
   gedcomDateYear,
+  gedcomYearLabel,
   isCoupleEventType,
   isRedundantCoupleEvent,
   parseGedcomDate,
@@ -105,7 +106,7 @@ export class IndividualsService {
       birth: indi.birthYear != null ? String(indi.birthYear) : null,
       death: indi.deathYear != null ? String(indi.deathYear) : null,
       // Lifespan liczony pod język widza (słowo „zmarły"/„deceased"/„verstorben").
-      lifespan: this.buildLifespan(indi.birthYear, indi.deathYear, indi.deceased, indi.sex, locale),
+      lifespan: this.buildLifespan(indi, locale),
       birthplace: indi.birthPlaceTown,
       birthplaceFull: indi.birthPlaceFull,
       photoUrl: this.media.presign(indi.photoUrl),
@@ -635,7 +636,7 @@ export class IndividualsService {
     if (input.emails !== undefined) indi.emails = input.emails;
 
     // płeć zmienia słowo w lifespanie
-    indi.lifespan = this.buildLifespan(indi.birthYear, indi.deathYear, indi.deceased, indi.sex);
+    indi.lifespan = this.buildLifespan(indi);
 
     await this.indiRepo.save(indi);
     return this.getIndividual(id);
@@ -1117,7 +1118,7 @@ export class IndividualsService {
     const hasDeath = death !== null;
     indi.deceased = this.guessDeceased(indi.birthYear, hasDeath);
     indi.isLiving = this.guessLiving(indi.birthYear, hasDeath);
-    indi.lifespan = this.buildLifespan(indi.birthYear, indi.deathYear, indi.deceased, indi.sex);
+    indi.lifespan = this.buildLifespan(indi);
     await this.indiRepo.save(indi);
   }
 
@@ -1147,20 +1148,18 @@ export class IndividualsService {
     return new Date().getFullYear() - birthYear < 100;
   }
 
+  /** Lata życia do kafelka, np. „1900 – 1969”, „ok. 1818 – zmarły”; rok szacowany dostaje „ok.”, a ograniczony „przed”/„po”. */
   private buildLifespan(
-    birth: number | null,
-    death: number | null,
-    isDeceased: boolean,
-    sex: string,
+    indi: Pick<Individual, 'birthYear' | 'deathYear' | 'birthDate' | 'deathDate' | 'deceased' | 'sex'>,
     locale: Locale = 'pl',
   ): string | null {
-    const b = birth ?? null;
-    const d = death ?? null;
-    const word = this.deceasedWord(sex, locale);
+    const b = gedcomYearLabel(indi.birthDate, locale) ?? (indi.birthYear != null ? String(indi.birthYear) : null);
+    const d = gedcomYearLabel(indi.deathDate, locale) ?? (indi.deathYear != null ? String(indi.deathYear) : null);
+    const word = this.deceasedWord(indi.sex, locale);
     if (b !== null && d !== null) return `${b} – ${d}`;
     if (d !== null) return `– ${d}`;
-    if (b !== null) return isDeceased ? `${b} – ${word}` : `${b}`;
-    return isDeceased ? word : null;
+    if (b !== null) return indi.deceased ? `${b} – ${word}` : `${b}`;
+    return indi.deceased ? word : null;
   }
 
   private deceasedWord(sex: string, locale: Locale): string {

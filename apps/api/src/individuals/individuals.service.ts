@@ -917,6 +917,7 @@ export class IndividualsService {
       type,
       date,
       sortKey: gedcomDateSortKey(date),
+      placeId: await this.placeIdForName(indi.treeId, input.placeName),
       placeName: input.placeName ?? null,
       value: input.value ?? null,
     });
@@ -975,7 +976,10 @@ export class IndividualsService {
       e.date = date;
       e.sortKey = gedcomDateSortKey(date);
     }
-    if (!e.placeName?.trim() && input.placeName?.trim()) e.placeName = input.placeName;
+    if (!e.placeName?.trim() && input.placeName?.trim()) {
+      e.placeName = input.placeName;
+      e.placeId = await this.placeIdForName(e.treeId, input.placeName);
+    }
     if (!e.value?.trim() && input.value?.trim()) e.value = input.value;
     await this.eventRepo.save(e);
     const known = await this.participantRepo.find({ where: { eventId: e.id } });
@@ -1000,7 +1004,11 @@ export class IndividualsService {
       e.date = this.resolveDate(input);
       e.sortKey = gedcomDateSortKey(e.date);
     }
-    if (input.placeName !== undefined) e.placeName = input.placeName;
+    if (input.placeName !== undefined) {
+      // nowa nazwa miejsca musi zastąpić też powiązanie z tabelą miejsc, bo widok pokazuje powiązane miejsce przed samą nazwą
+      e.placeName = input.placeName;
+      e.placeId = await this.placeIdForName(e.treeId, input.placeName);
+    }
     if (input.value !== undefined) e.value = input.value;
     await this.eventRepo.save(e);
     if (input.participants !== undefined) {
@@ -1017,6 +1025,18 @@ export class IndividualsService {
     await this.participantRepo.delete({ eventId });
     await this.eventRepo.delete(eventId);
     if (e.individualId) await this.resyncVitals(e.individualId);
+  }
+
+  /** Miejsce z drzewa o dokładnie tej nazwie (bez względu na wielkość liter) albo null, gdy takiego nie ma: wtedy zdarzenie pokazuje samą wpisaną nazwę. */
+  private async placeIdForName(treeId: string, name: string | null | undefined): Promise<string | null> {
+    const n = name?.trim();
+    if (!n) return null;
+    const place = await this.placeRepo
+      .createQueryBuilder('p')
+      .where('p."treeId" = :treeId', { treeId })
+      .andWhere('lower(p.name) = lower(:n)', { n })
+      .getOne();
+    return place?.id ?? null;
   }
 
   private resolveDate(input: EventInput): GedcomDateValue | null {

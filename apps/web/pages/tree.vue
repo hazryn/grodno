@@ -72,6 +72,9 @@ const canExpandDown = (id: string) => graph.canExpandDown(id);
 // Domyślnie panel boczny (sheet); docelowo opcja w profilu użytkownika.
 const displayMode = ref<'sheet' | 'modal'>('sheet');
 
+// Legenda „Sterowanie” da się zwinąć, żeby nie zasłaniała drzewa; wybór pamiętany w cookie (bez mignięcia przy SSR).
+const legendOpen = useCookie<boolean>('rodno_tree_legend', { default: () => true, maxAge: 60 * 60 * 24 * 365 });
+
 const toast = ref<string | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 function showToast(msg: string) {
@@ -228,9 +231,24 @@ async function onPersonChanged(id: string) {
         @message="onMessage"
       />
 
-      <!-- legenda -->
-      <div class="pointer-events-none absolute left-4 top-4 rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs text-slate-500 shadow-sm backdrop-blur">
-        <div class="mb-1 font-medium text-slate-600">{{ $t('tree.legend.title') }}</div>
+      <!-- legenda (zwijana) -->
+      <button
+        v-if="!legendOpen"
+        class="absolute left-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-sm font-semibold text-slate-500 shadow-sm backdrop-blur transition hover:bg-white hover:text-slate-700"
+        :title="$t('tree.legend.show')"
+        :aria-label="$t('tree.legend.show')"
+        @click="legendOpen = true"
+      >?</button>
+      <div v-else class="pointer-events-none absolute left-4 top-4 rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-xs text-slate-500 shadow-sm backdrop-blur">
+        <div class="mb-1 flex items-center justify-between gap-3 font-medium text-slate-600">
+          {{ $t('tree.legend.title') }}
+          <button
+            class="pointer-events-auto -mr-1 rounded px-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            :title="$t('tree.legend.hide')"
+            :aria-label="$t('tree.legend.hide')"
+            @click="legendOpen = false"
+          >✕</button>
+        </div>
         <div>{{ $t('tree.legend.line1') }}</div>
         <div>{{ $t('tree.legend.line2') }}</div>
         <div class="mt-1.5 flex items-center gap-3 border-t border-slate-100 pt-1.5">

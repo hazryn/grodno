@@ -149,7 +149,9 @@
       "line1": "Click a card → details · double-click → center",
       "line2": "▲ / ▼ → expand parents / children · scroll → zoom",
       "married": "marriage",
-      "partner": "partner"
+      "partner": "partner",
+      "hide": "Hide controls",
+      "show": "Show controls"
     },
     "toastAddParentFather": "Adding father for “{name}”: editing in phase 2.",
     "toastAddParentMother": "Adding mother for “{name}”: editing in phase 2.",

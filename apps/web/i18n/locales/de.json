@@ -149,7 +149,9 @@
       "line1": "Karte klicken → Details · Doppelklick → zentrieren",
       "line2": "▲ / ▼ → Eltern / Kinder aufklappen · Scrollen → Zoom",
       "married": "Heirat",
-      "partner": "Partner"
+      "partner": "Partner",
+      "hide": "Steuerung ausblenden",
+      "show": "Steuerung anzeigen"
     },
     "toastAddParentFather": "Vater hinzufügen für „{name}”: Bearbeitung in Phase 2.",
     "toastAddParentMother": "Mutter hinzufügen für „{name}”: Bearbeitung in Phase 2.",

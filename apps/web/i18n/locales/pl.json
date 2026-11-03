@@ -149,7 +149,9 @@
       "line1": "Klik kafelka → szczegóły · dwuklik → centruj",
       "line2": "▲ / ▼ → rozwiń rodziców / dzieci · scroll → zoom",
       "married": "ślub",
-      "partner": "partner"
+      "partner": "partner",
+      "hide": "Ukryj sterowanie",
+      "show": "Pokaż sterowanie"
     },
     "toastAddParentFather": "Dodawanie ojca dla „{name}”: edycja w fazie 2.",
     "toastAddParentMother": "Dodawanie matki dla „{name}”: edycja w fazie 2.",

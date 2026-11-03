@@ -17,9 +17,13 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "api": "pnpm --filter @rodno/api",
-    "web": "pnpm --filter @rodno/web"
+    "web": "pnpm --filter @rodno/web",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "@rodno/shared": "workspace:*",
+    "@types/node": "^22.20.0",
     "turbo": "^2.3.3",
     "typescript": "^5.7.2"
   }

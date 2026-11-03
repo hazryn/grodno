@@ -298,7 +298,7 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
         <!-- nota biograficzna -->
         <section v-if="data.bio">
           <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('person.sectionAbout') }}</h3>
-          <p class="whitespace-pre-line text-sm leading-relaxed text-slate-600">{{ data.bio }}</p>
+          <CommonRichText :text="data.bio" class="text-sm leading-relaxed text-slate-600" />
         </section>
 
         <!-- doświadczenie (styl LinkedIn: logo firmy + stanowisko + okres) -->

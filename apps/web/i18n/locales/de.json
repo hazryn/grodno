@@ -241,6 +241,7 @@
     "sexFemale": "Frau",
     "sexUnknown": "Unbekannt",
     "bio": "Biografische Notiz",
+    "bioHint": "Formatierung: **fett**, *kursiv*, eine Zeile mit „- ” am Anfang ist ein Listenpunkt, eine Leerzeile trennt Absätze.",
     "socialProfiles": "Soziale Profile",
     "facebookUrl": "Facebook-URL",
     "linkedinUrl": "LinkedIn-URL",

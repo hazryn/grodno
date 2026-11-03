@@ -16,7 +16,7 @@ const { voto } = useDomainLabels();
 const primary = props.person.names[0] ?? { type: 'birth', given: '', surname: '', full: '' };
 const given = ref(primary.given ?? '');
 const surname = ref(primary.surname ?? '');
-// Nazwiska po ślubie (primo/secundo voto) — „generalnie 2".
+// Nazwiska po ślubie (primo/secundo voto): „generalnie 2".
 const marriedSurnames = ref<string[]>(
   props.person.names.filter((n) => n.type === 'married' && (n.surname ?? '').trim()).map((n) => n.surname as string),
 );
@@ -150,6 +150,7 @@ async function save() {
       <label class="block">
         <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('editForm.bio') }}</span>
         <textarea v-model="bio" rows="5" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+        <span class="mt-1 block text-xs text-slate-400">{{ $t('editForm.bioHint') }}</span>
       </label>
     </template>
 

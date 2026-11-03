@@ -241,6 +241,7 @@
     "sexFemale": "Kobieta",
     "sexUnknown": "Nieznana",
     "bio": "Nota biograficzna",
+    "bioHint": "Formatowanie: **pogrubienie**, *kursywa*, linia zaczynająca się od „- ” to punkt listy, pusta linia rozdziela akapity.",
     "socialProfiles": "Profile społecznościowe",
     "facebookUrl": "Facebook URL",
     "linkedinUrl": "LinkedIn URL",

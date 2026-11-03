@@ -241,6 +241,7 @@
     "sexFemale": "Female",
     "sexUnknown": "Unknown",
     "bio": "Biographical note",
+    "bioHint": "Formatting: **bold**, *italic*, a line starting with \"- \" is a list item, a blank line separates paragraphs.",
     "socialProfiles": "Social profiles",
     "facebookUrl": "Facebook URL",
     "linkedinUrl": "LinkedIn URL",

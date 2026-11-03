@@ -259,8 +259,20 @@ function roleRing(node: PositionedNode): string {
             </a>
           </div>
           <div class="min-w-0 flex-1">
-            <div class="line-clamp-2 text-[13px] font-semibold leading-tight text-slate-800">
+            <div
+              class="text-[13px] font-semibold leading-tight text-slate-800"
+              :class="node.card.altNames?.length ? 'truncate' : 'line-clamp-2'"
+              :title="node.card.name"
+            >
               {{ node.card.name }}
+            </div>
+            <!-- inne zapisy nazwiska z aktów (np. Szejna vel Szeń, Schön) -->
+            <div
+              v-if="node.card.altNames?.length"
+              class="truncate text-[11px] italic leading-tight text-amber-700"
+              :title="`vel ${node.card.altNames.join(', ')}`"
+            >
+              vel {{ node.card.altNames.join(', ') }}
             </div>
             <div class="truncate text-[11px] leading-tight text-slate-500">
               {{ node.card.lifespan || '-' }}

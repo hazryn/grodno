@@ -20,6 +20,7 @@ import type {
   Union,
 } from '@rodno/shared';
 import {
+  alternateNames,
   formatPersonName,
   gedcomDateCovers,
   gedcomDatesCompatible,
@@ -102,6 +103,7 @@ export class IndividualsService {
       xref: indi.xref,
       name: indi.primaryName,
       displayName: formatPersonName(indi.names, locale),
+      altNames: alternateNames(indi.names),
       sex: indi.sex,
       birth: indi.birthYear != null ? String(indi.birthYear) : null,
       death: indi.deathYear != null ? String(indi.deathYear) : null,

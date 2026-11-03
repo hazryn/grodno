@@ -13,6 +13,8 @@ export interface PersonCard {
   name: string;
   /** Nazwa do wyświetlenia z nazwiskami po ślubie, np. „Oliwia Szejna (zd. Czech)". */
   displayName: string;
+  /** Inne zapisy nazwiska z aktów (warianty „aka”), np. „Szeń”, „Schön”; przy innym imieniu pełny zapis, np. „Anna Julia Henke”. Pusta lista, gdy brak. */
+  altNames: string[];
   sex: Sex;
   /** Rok urodzenia (string, bo bywa "ok."/częściowy) lub null. */
   birth: string | null;

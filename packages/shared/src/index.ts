@@ -49,7 +49,7 @@ export {
 } from './event-types.js';
 export type { EventCategory, EventTypeDef } from './event-types.js';
 
-export { formatPersonName, votoLabel, femaleSurname, VOTO_LABELS } from './person-name.js';
+export { formatPersonName, alternateNames, votoLabel, femaleSurname, VOTO_LABELS } from './person-name.js';
 
 export type { PersonCard, Bundle, BundlePayload, SpouseRelation, Union } from './bundle.js';
 

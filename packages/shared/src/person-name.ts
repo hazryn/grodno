@@ -64,3 +64,21 @@ export function formatPersonName(
   for (let i = 0; i < married.length - 1; i++) parts.push(`${votoLabel(i, locale)} ${married[i]}`);
   return parts.length ? `${main} (${parts.join(', ')})` : main;
 }
+
+/** Warianty nazwiska z aktów (typ „aka”) do pokazania przy osobie: samo nazwisko, gdy imię jest to samo co w nazwie głównej, inaczej pełny zapis; bez duplikatów i bez nazwy głównej. */
+export function alternateNames(names: PersonName[] | null | undefined): string[] {
+  if (!names?.length) return [];
+  const primary = names[0];
+  const given = (primary.given ?? '').trim().toLowerCase();
+  const main = (primary.full ?? '').trim().toLowerCase();
+  const out: string[] = [];
+  for (const n of names.slice(1)) {
+    if (n.type !== 'aka') continue;
+    const full = (n.full ?? `${n.given ?? ''} ${n.surname ?? ''}`).trim();
+    if (!full || full.toLowerCase() === main) continue;
+    const sameGiven = !!given && (n.given ?? '').trim().toLowerCase() === given && !!n.surname?.trim();
+    const label = sameGiven ? n.surname!.trim() : full;
+    if (!out.some((x) => x.toLowerCase() === label.toLowerCase())) out.push(label);
+  }
+  return out;
+}

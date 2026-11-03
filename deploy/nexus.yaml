@@ -1,0 +1,111 @@
+# Rodno na nexusie (k3s): rodno.szejna.dev. Sekrety (rodno-env) tworzone osobno z ~/.secrets/rodno-nexus.env, obrazy w registry.szejna.dev/rodno/*:TAG.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rodno
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rodno-api
+  namespace: rodno
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: rodno-api }
+  template:
+    metadata:
+      labels: { app: rodno-api }
+    spec:
+      imagePullSecrets: [{ name: registry-pull }]
+      containers:
+        - name: api
+          image: registry.szejna.dev/rodno/api:TAG
+          ports: [{ containerPort: 5201 }]
+          envFrom: [{ secretRef: { name: rodno-env } }]
+          env:
+            - { name: PORT, value: "5201" }
+            - { name: NODE_ENV, value: production }
+            - { name: DB_HOST, value: postgres.postgres.svc.cluster.local }
+            - { name: DB_PORT, value: "5432" }
+            - { name: DB_USER, value: rodno }
+            - { name: DB_NAME, value: rodno }
+            - { name: DB_RUN_MIGRATIONS, value: "true" }
+            - { name: JWT_EXPIRES_IN, value: 30d }
+            - { name: TOKEN_TTL_HOURS, value: "24" }
+            - { name: WEB_ORIGIN, value: https://rodno.szejna.dev }
+            - { name: APP_PUBLIC_URL, value: https://rodno.szejna.dev }
+            - { name: APP_NAME, value: Rodno }
+            - { name: FAMILY_NAME, value: Szejna }
+            - { name: TREE_NAME, value: szejna }
+            - { name: AUTO_IMPORT, value: "false" }
+            - { name: MEDIA_PUBLIC_BASE, value: https://s3.recode-software.eu/rodno-media }
+            - { name: MINIO_ENDPOINT, value: http://minio.minio.svc.cluster.local:9000 }
+            - { name: MINIO_REGION, value: us-east-1 }
+            - { name: UNREAD_NOTIFY_ENABLED, value: "false" }
+            - { name: PUSH_ENABLED, value: "false" }
+            - { name: TRANSLATE_ENABLED, value: "false" }
+            - { name: MAIL_FROM, value: "Rodno <no-reply@szejna.dev>" }
+          resources:
+            requests: { cpu: 50m, memory: 192Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rodno-web
+  namespace: rodno
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: rodno-web }
+  template:
+    metadata:
+      labels: { app: rodno-web }
+    spec:
+      imagePullSecrets: [{ name: registry-pull }]
+      containers:
+        - name: web
+          image: registry.szejna.dev/rodno/web:TAG
+          ports: [{ containerPort: 5200 }]
+          env:
+            - { name: NUXT_PUBLIC_API_BASE, value: https://rodno.szejna.dev/api }
+            - { name: NUXT_API_BASE_SERVER, value: http://rodno-api.rodno.svc.cluster.local:5201/api }
+            - { name: NUXT_PUBLIC_TREE_NAME, value: szejna }
+            - { name: NUXT_PUBLIC_APP_TITLE, value: Rodno }
+            - { name: NUXT_PUBLIC_FAMILY_NAME, value: Szejna }
+            - { name: NUXT_PUBLIC_TAGLINE, value: Drzewo genealogiczne rodziny Szejna }
+            - { name: NUXT_PUBLIC_DESCRIPTION, value: "Prywatne, rodzinne drzewo genealogiczne. Dostęp wymaga potwierdzenia tożsamości." }
+            - { name: NUXT_PUBLIC_CONTACT_EMAIL, value: przemyslaw.szejna@gmail.com }
+          resources:
+            requests: { cpu: 20m, memory: 128Mi }
+            limits: { memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: rodno-api, namespace: rodno }
+spec:
+  selector: { app: rodno-api }
+  ports: [{ port: 5201, targetPort: 5201 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: rodno-web, namespace: rodno }
+spec:
+  selector: { app: rodno-web }
+  ports: [{ port: 5200, targetPort: 5200 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: rodno
+  namespace: rodno
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: rodno.szejna.dev
+      http:
+        paths:
+          - { path: /api, pathType: Prefix, backend: { service: { name: rodno-api, port: { number: 5201 } } } }
+          - { path: /socket.io, pathType: Prefix, backend: { service: { name: rodno-api, port: { number: 5201 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: rodno-web, port: { number: 5200 } } } }

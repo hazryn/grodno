@@ -14,8 +14,10 @@ dist/
 .env.*
 !.env.example
 
-# data — REAL family data (living people). Never commit / never push.
+# data: REAL family data (living people). Never commit / never push.
 data/
+# personal scans (acts, graves, faces)
+docs/
 *.ged
 !apps/api/test/fixtures/*.ged
 

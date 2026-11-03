@@ -170,19 +170,19 @@ async function onPersonChanged(id: string) {
 <template>
   <div class="flex h-screen flex-col bg-slate-50">
     <!-- header -->
-    <header class="z-10 flex items-center gap-4 border-b border-slate-200 bg-white px-5 py-3 shadow-sm">
-      <div class="flex min-w-0 flex-1 items-baseline gap-3">
+    <header class="z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-3 shadow-sm sm:gap-4 sm:px-5">
+      <div class="flex min-w-0 items-baseline gap-3 sm:flex-1">
         <h1 class="shrink-0 text-lg font-bold tracking-tight text-slate-800">
           <span class="text-amber-500">{{ appTitle }}</span>
         </h1>
-        <span v-if="tree" class="min-w-0 truncate text-sm text-slate-400">
+        <span v-if="tree" class="hidden min-w-0 truncate text-sm text-slate-400 sm:inline">
           {{ $t('tree.treeLabel', { name: familyName || tree.name }) }} · {{ $t('common.peopleCount', tree.individualCount, { n: tree.individualCount }) }}
         </span>
       </div>
-      <div class="w-[28rem] min-w-0 shrink">
+      <div class="min-w-0 flex-1 sm:w-[28rem] sm:flex-none sm:shrink">
         <SearchBox v-if="tree" :tree-id="tree.id" @select="(id) => focusOn(id, true)" />
       </div>
-      <div class="flex flex-1 items-center justify-end gap-2">
+      <div class="flex shrink-0 items-center justify-end gap-1 sm:flex-1 sm:gap-2">
         <button
           class="rounded-lg px-2.5 py-1.5 text-slate-500 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           :title="$t('chat.title')"

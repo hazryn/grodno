@@ -24,39 +24,79 @@ const scale = ref(1);
 const tx = ref(0);
 const ty = ref(0);
 
-let dragging = false;
-let lastX = 0;
-let lastY = 0;
+// Aktywne wskaźniki (mysz albo palce): jeden przesuwa drzewo, dwa robią pinch-zoom.
+const pointers = new Map<number, { x: number; y: number }>();
+let startX = 0;
+let startY = 0;
+let moved = false;
+let pinchDist = 0;
+let pinchMid = { x: 0, y: 0 };
 
+function zoomAt(clientX: number, clientY: number, newScale: number) {
+  const rect = viewport.value!.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const my = clientY - rect.top;
+  const s = Math.min(2.5, Math.max(0.2, newScale));
+  // zoom względem punktu (kursor albo środek między palcami)
+  tx.value = mx - ((mx - tx.value) * s) / scale.value;
+  ty.value = my - ((my - ty.value) * s) / scale.value;
+  scale.value = s;
+}
+function pinchState() {
+  const [a, b] = [...pointers.values()];
+  return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+}
 function onPointerDown(e: PointerEvent) {
-  // pan tylko gdy łapiemy tło (nie kafelek/przycisk)
-  if ((e.target as HTMLElement).closest('[data-card]')) return;
-  dragging = true;
-  lastX = e.clientX;
-  lastY = e.clientY;
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  // myszą przesuwamy tylko za tło; palcem także za kafelek (stuknięcie bez ruchu dalej otwiera osobę)
+  if (e.pointerType === 'mouse' && (e.target as HTMLElement).closest('[data-card]')) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+  } else if (pointers.size === 2) {
+    ({ dist: pinchDist, mid: pinchMid } = pinchState());
+    moved = true;
+  }
 }
 function onPointerMove(e: PointerEvent) {
-  if (!dragging) return;
-  tx.value += e.clientX - lastX;
-  ty.value += e.clientY - lastY;
-  lastX = e.clientX;
-  lastY = e.clientY;
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  if (pointers.size >= 2) {
+    p.x = e.clientX;
+    p.y = e.clientY;
+    const { dist, mid } = pinchState();
+    if (pinchDist > 0) zoomAt(mid.x, mid.y, (scale.value * dist) / pinchDist);
+    tx.value += mid.x - pinchMid.x;
+    ty.value += mid.y - pinchMid.y;
+    pinchDist = dist;
+    pinchMid = mid;
+    return;
+  }
+  if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+  if (!moved) {
+    moved = true;
+    viewport.value?.setPointerCapture(e.pointerId);
+  }
+  tx.value += e.clientX - p.x;
+  ty.value += e.clientY - p.y;
+  p.x = e.clientX;
+  p.y = e.clientY;
 }
-function onPointerUp() {
-  dragging = false;
+function onPointerUp(e: PointerEvent) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+}
+// po przeciągnięciu nie traktujemy puszczenia palca/myszy jako kliknięcia w kafelek
+function onClickCapture(e: MouseEvent) {
+  if (!moved) return;
+  e.stopPropagation();
+  e.preventDefault();
+  moved = false;
 }
 function onWheel(e: WheelEvent) {
   e.preventDefault();
-  const rect = viewport.value!.getBoundingClientRect();
-  const mx = e.clientX - rect.left;
-  const my = e.clientY - rect.top;
-  const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-  const newScale = Math.min(2.5, Math.max(0.2, scale.value * factor));
-  // zoom względem kursora
-  tx.value = mx - ((mx - tx.value) * newScale) / scale.value;
-  ty.value = my - ((my - ty.value) * newScale) / scale.value;
-  scale.value = newScale;
+  zoomAt(e.clientX, e.clientY, scale.value * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
 }
 
 function centerOnFocal() {
@@ -123,7 +163,9 @@ function roleRing(node: PositionedNode): string {
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
+    @pointercancel="onPointerUp"
     @pointerleave="onPointerUp"
+    @click.capture="onClickCapture"
     @wheel="onWheel"
   >
     <div

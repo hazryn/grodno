@@ -1,3 +1,4 @@
+import type { AwardDto } from './domain.js';
 import type { Sex } from './sex.js';
 
 /**
@@ -32,6 +33,8 @@ export interface PersonCard {
   linkedinUrl: string | null;
   /** Link do profilu Facebook (badge na kafelku), jeśli podany. */
   facebookUrl: string | null;
+  /** Odznaczenia z obrazkami (znaczek na kafelku). Pusta lista, gdy brak. */
+  awards: AwardDto[];
   /** Czy WIEMY, że osoba zmarła (wstążka żałobna). Różne od !isLiving (nieznany ≠ zmarły). */
   deceased: boolean;
   /** Czy osoba ma rodziców → przycisk "rozwiń w górę". */

@@ -3,6 +3,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import type {
+  Award,
+  AwardDto,
   Bundle,
   BundlePayload,
   EventDto,
@@ -114,6 +116,7 @@ export class IndividualsService {
       photoUrl: this.media.presign(indi.photoUrl),
       linkedinUrl: indi.linkedinUrl,
       facebookUrl: indi.facebookUrl,
+      awards: this.awardDtos(indi.awards),
       deceased: indi.deceased,
       hasParents: indi.hasParents,
       childCount: indi.childCount,
@@ -121,6 +124,16 @@ export class IndividualsService {
       hasAccount: false, // uzupełniane wsadowo w decorateCards (jedno zapytanie na payload)
       docPhotoUrl: null, // j.w.: skan aktu / zdjęcie z galerii, gdy brak avatara
     };
+  }
+
+  /** Odznaczenia do wyświetlenia: klucz obrazka w MinIO zamieniony na podpisany URL. */
+  private awardDtos(awards: Award[] | null | undefined): AwardDto[] {
+    return (awards ?? []).map((a) => ({
+      name: a.name,
+      date: a.date ?? null,
+      note: a.note ?? null,
+      imageUrl: this.media.presign(a.imageKey),
+    }));
   }
 
   /** Zbiera wszystkie karty z bundla (self, rodzice, małżonek, dzieci, rodzeństwo, unie). */
@@ -535,6 +548,7 @@ export class IndividualsService {
       emails: indi.emails ?? [],
       experience: indi.experience ?? [],
       links: indi.links ?? [],
+      awards: this.awardDtos(indi.awards),
       marriages,
     };
   }

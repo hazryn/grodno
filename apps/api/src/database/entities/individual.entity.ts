@@ -7,12 +7,10 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import type { GedcomDateValue, PersonName, Sex, WebLink, WorkExperience } from '@rodno/shared';
+import type { Award, GedcomDateValue, PersonName, Sex, WebLink, WorkExperience } from '@rodno/shared';
 
 /**
- * Osoba. Pola zdarzeń urodzenia/śmierci są zdenormalizowane (rok, miejsce, foto)
- * — bundle drzewa czyta kafelek z jednego wiersza, bez N+1. Pełna oś czasu żyje
- * w `events`. Flagi grafu (hasParents/childCount) liczone przy imporcie.
+ * Osoba. Pola zdarzeń urodzenia/śmierci są zdenormalizowane (rok, miejsce, foto), więc bundle drzewa czyta kafelek z jednego wiersza, bez N+1. Pełna oś czasu żyje w `events`. Flagi grafu (hasParents/childCount) liczone przy imporcie.
  */
 @Entity('individuals')
 @Index(['treeId', 'xref'], { unique: true })
@@ -37,7 +35,7 @@ export class Individual {
   @Column()
   primaryName: string;
 
-  /** Prywatność — ukrywanie danych osób żyjących dla niezalogowanych. */
+  /** Prywatność: ukrywanie danych osób żyjących dla niezalogowanych. */
   @Column({ default: false })
   isLiving: boolean;
 
@@ -106,6 +104,10 @@ export class Individual {
   /** Linki zewnętrzne (z GEDCOM _LINK/WWW): nekrologi, strony pamięci, Grobonet, Find a Grave. */
   @Column({ type: 'jsonb', default: () => "'[]'" })
   links: WebLink[];
+
+  /** Odznaczenia z obrazkami (obrazek w MinIO, np. awards/krzyz-monte-cassino.png). */
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  awards: Award[];
 
   /** Zdenormalizowane flagi grafu do przycisków +/− w drzewie. */
   @Column({ default: false })

@@ -188,6 +188,21 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
           <p v-if="data.names.length > 1" class="mt-1 text-xs text-slate-400">
             {{ $t('person.alsoKnownAs', { names: data.names.slice(1).map((n) => n.full).join(', ') }) }}
           </p>
+          <!-- odznaczenia: obrazek + nazwa, dopisek (numer, jednostka, źródło) w tooltipie -->
+          <div v-if="data.awards?.length" class="mt-2 flex flex-wrap gap-2">
+            <div
+              v-for="a in data.awards"
+              :key="a.name"
+              class="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/60 py-1 pl-1 pr-2.5"
+              :title="a.note ?? undefined"
+            >
+              <img v-if="a.imageUrl" :src="a.imageUrl" :alt="a.name" class="h-12 w-auto object-contain drop-shadow" />
+              <div class="text-xs leading-tight">
+                <div class="font-semibold text-amber-900">{{ a.name }}</div>
+                <div v-if="a.date" class="text-amber-700">{{ a.date }}</div>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- kontakt / social: pełna szerokość, do lewej -->
         <div v-if="data.linkedinUrl || data.xUrl || data.facebookUrl || data.instagramUrl || data.emails.length" class="order-last mt-1 flex w-full basis-full flex-wrap items-center gap-1.5">

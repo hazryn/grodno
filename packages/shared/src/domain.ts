@@ -134,6 +134,25 @@ export interface WebLink {
   url: string;
 }
 
+/** Odznaczenie (order, medal, krzyż pamiątkowy) zapisane przy osobie. */
+export interface Award {
+  name: string;
+  /** Data nadania (string, bywa częściowa, np. „1944”) lub null. */
+  date: string | null;
+  /** Dopisek: numer krzyża, jednostka, źródło. */
+  note: string | null;
+  /** Klucz obrazka w MinIO (PNG z przezroczystym tłem), np. "awards/krzyz-monte-cassino.png". */
+  imageKey: string | null;
+}
+
+/** Odznaczenie do wyświetlenia: zamiast klucza podpisany URL obrazka. */
+export interface AwardDto {
+  name: string;
+  date: string | null;
+  note: string | null;
+  imageUrl: string | null;
+}
+
 /** Małżeństwo/związek osoby, edytowane na ekranie „Dane" (jak w MyHeritage). */
 export interface MarriageDto {
   partnershipId: string;
@@ -179,6 +198,8 @@ export interface IndividualDto {
   experience: WorkExperience[];
   /** Linki zewnętrzne: nekrologi, strony pamięci, Grobonet, Find a Grave itp. */
   links: WebLink[];
+  /** Odznaczenia z obrazkami (np. Krzyż Pamiątkowy Monte Cassino). */
+  awards: AwardDto[];
   /** Małżeństwa/związki (ekran „Dane"): data, miejsce, zdjęcie, małżonek. */
   marriages: MarriageDto[];
 }

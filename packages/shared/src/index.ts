@@ -32,6 +32,8 @@ export type {
   SourceDto,
   WorkExperience,
   WebLink,
+  Award,
+  AwardDto,
   IndividualDto,
   FamilyDto,
 } from './domain.js';

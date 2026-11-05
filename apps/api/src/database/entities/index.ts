@@ -8,6 +8,7 @@ import { Partnership } from './partnership.entity';
 import { Event } from './event.entity';
 import { EventParticipant } from './event-participant.entity';
 import { Source } from './source.entity';
+import { Citation } from './citation.entity';
 import { Media } from './media.entity';
 import { MediaTag } from './media-tag.entity';
 import { User } from './user.entity';
@@ -30,6 +31,7 @@ export {
   Event,
   EventParticipant,
   Source,
+  Citation,
   Media,
   MediaTag,
   User,
@@ -53,6 +55,7 @@ export const ALL_ENTITIES = [
   Event,
   EventParticipant,
   Source,
+  Citation,
   Media,
   MediaTag,
   User,

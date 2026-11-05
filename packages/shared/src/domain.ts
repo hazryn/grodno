@@ -107,10 +107,65 @@ export interface MediaDto {
   ownerId?: string | null;
 }
 
+/** Rodzaj źródła (do ikony i filtra). */
+export type SourceType = 'parish' | 'civil' | 'census' | 'military' | 'newspaper' | 'grave' | 'website' | 'book' | 'family' | 'other';
+
 export interface SourceDto {
   id: string;
+  xref: string | null;
   title: string | null;
   author: string | null;
+  text: string | null;
+  type: SourceType | null;
+  repository: string | null;
+  callNumber: string | null;
+  url: string | null;
+  /** Liczba cytowań (na liście źródeł). */
+  citationCount?: number;
+}
+
+/** Pola źródła do utworzenia/edycji. */
+export interface SourceInput {
+  treeId?: string;
+  title?: string | null;
+  author?: string | null;
+  text?: string | null;
+  type?: SourceType | null;
+  repository?: string | null;
+  callNumber?: string | null;
+  url?: string | null;
+}
+
+/** Cytowanie źródła przy osobie albo jej zdarzeniu. */
+export interface CitationDto {
+  id: string;
+  source: SourceDto;
+  individualId: string | null;
+  /** Osoba, której dotyczy (także przy zdarzeniu pary: jeden z małżonków). */
+  person: { id: string; name: string } | null;
+  eventId: string | null;
+  /** Typ i data zdarzenia (do podpisu „Urodzenie 1890”). */
+  event: { type: string; date: string | null; partnershipId: string | null } | null;
+  page: string | null;
+  text: string | null;
+  url: string | null;
+  mediaId: string | null;
+  /** Podgląd skanu (podpisany URL). */
+  mediaUrl: string | null;
+  quality: number | null;
+}
+
+/** Utworzenie/edycja cytowania; `source` tworzy nowe źródło w locie zamiast `sourceId`. */
+export interface CitationInput {
+  sourceId?: string | null;
+  source?: SourceInput | null;
+  individualId?: string | null;
+  eventId?: string | null;
+  page?: string | null;
+  text?: string | null;
+  url?: string | null;
+  mediaId?: string | null;
+  quality?: number | null;
 }
 
 /** Jedno doświadczenie zawodowe (styl LinkedIn). Źródło: zdarzenia OCCU z GEDCOM. */

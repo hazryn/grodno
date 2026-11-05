@@ -10,12 +10,16 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'recenter', id: string): void;
   (e: 'changed', id: string): void;
+  /** Zmieniła się struktura drzewa (scalenie, kosz, odpięcie rodzica): przeładuj je, opcjonalnie na wskazanej osobie. */
+  (e: 'reload', focusId: string | null): void;
 }>();
 
 const api = useApi();
-const { user } = useAuth();
+const { user, canEdit, isAdmin } = useAuth();
+const localePath = useLocalePath();
 const chat = useChat();
-const { error } = useToast();
+const { error, success } = useToast();
+const { ask } = useConfirm();
 const data = ref<IndividualDto | null>(null);
 const loading = ref(false);
 const editing = ref(false);
@@ -38,13 +42,93 @@ async function message(): Promise<void> {
   if (!ok) error(t('chat.notContactable'));
 }
 
-type EditTab = 'basic' | 'contact' | 'timeline' | 'gallery';
+// Menu „więcej”: scalanie (admin), odpinanie rodziców, kosz.
+const actionsOpen = ref(false);
+const parents = ref<{ father: { id: string; name: string } | null; mother: { id: string; name: string } | null }>({ father: null, mother: null });
+const mergePair = ref<{ aId: string; bId: string | null } | null>(null);
+
+async function toggleActions() {
+  actionsOpen.value = !actionsOpen.value;
+  if (!actionsOpen.value || !data.value) return;
+  try {
+    const b = await api.bundle(data.value.id);
+    parents.value = {
+      father: b.father ? { id: b.father.id, name: b.father.displayName || b.father.name } : null,
+      mother: b.mother ? { id: b.mother.id, name: b.mother.displayName || b.mother.name } : null,
+    };
+  } catch {
+    parents.value = { father: null, mother: null };
+  }
+}
+
+function apiMessage(e: unknown): string | null {
+  const msg = (e as { data?: { message?: unknown } }).data?.message;
+  return typeof msg === 'string' ? msg : null;
+}
+
+async function unlinkParent(parent: { id: string; name: string }) {
+  if (!data.value) return;
+  actionsOpen.value = false;
+  const ok = await ask({
+    title: t('person.actions.unlinkTitle'),
+    message: t('person.actions.unlinkMessage', { parent: parent.name, child: data.value.primaryName }),
+    confirmLabel: t('person.actions.unlink'),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api.unlinkParent(data.value.id, parent.id);
+    success(t('person.actions.unlinked'));
+    emit('reload', data.value.id);
+  } catch (e) {
+    error(apiMessage(e) ?? t('person.actions.error'));
+  }
+}
+
+async function moveToTrash() {
+  if (!data.value) return;
+  actionsOpen.value = false;
+  const ok = await ask({
+    title: t('person.actions.trashTitle', { name: data.value.primaryName }),
+    message: t('person.actions.trashMessage'),
+    confirmLabel: t('person.actions.trash'),
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await api.removePerson(data.value.id);
+    success(t('person.actions.trashed'));
+    emit('close');
+    emit('reload', null);
+  } catch (e) {
+    error(apiMessage(e) ?? t('person.actions.error'));
+  }
+}
+
+function startMerge() {
+  if (!data.value) return;
+  actionsOpen.value = false;
+  mergePair.value = { aId: data.value.id, bId: null };
+}
+function onMerged(keptId: string) {
+  mergePair.value = null;
+  emit('reload', keptId);
+  if (keptId !== props.individualId) emit('close');
+  else reloadData();
+}
+async function reloadData() {
+  if (!props.individualId) return;
+  data.value = await api.individual(props.individualId);
+}
+
+type EditTab = 'basic' | 'contact' | 'timeline' | 'gallery' | 'sources';
 const editTab = ref<EditTab>('basic');
 const EDIT_TABS: Array<{ key: EditTab; label: string }> = [
   { key: 'basic', label: 'person.tabs.data' },
   { key: 'contact', label: 'person.tabs.contact' },
   { key: 'timeline', label: 'person.tabs.timeline' },
   { key: 'gallery', label: 'person.tabs.gallery' },
+  { key: 'sources', label: 'person.tabs.sources' },
 ];
 // Ikony (stroke) per zakładka: pasek kompaktowy, jedna linia.
 const TAB_ICONS: Record<EditTab, string[]> = {
@@ -52,6 +136,7 @@ const TAB_ICONS: Record<EditTab, string[]> = {
   contact: ['M4 6h16v12H4z', 'm4 8 8 5 8-5'],
   timeline: ['M12 8v4.5l3 1.8', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z'],
   gallery: ['M4 5h16v14H4z', 'M9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', 'm5 18 5-5 4 4 2-2 3 3'],
+  sources: ['M7 3h7l5 5v13H7z', 'M14 3v5h5', 'M10 13h6', 'M10 17h6'],
 };
 
 watch(
@@ -65,6 +150,11 @@ watch(
     try {
       const result = await api.individual(id);
       if (props.individualId === id) data.value = result;
+    } catch {
+      if (props.individualId === id) {
+        error(t('person.errorLoad'));
+        emit('close');
+      }
     } finally {
       if (props.individualId === id) loading.value = false;
     }
@@ -270,12 +360,55 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
             {{ $t('chat.newMessage') }}
           </button>
           <button
+            v-if="canEdit"
             class="rounded-lg px-2.5 py-1.5 text-sm font-medium transition"
             :class="editing ? 'bg-sky-600 text-white hover:bg-sky-700' : 'text-sky-700 hover:bg-sky-50'"
             @click="editing = !editing"
           >
             {{ editing ? $t('person.done') : $t('person.edit') }}
           </button>
+          <div v-if="canEdit" class="relative">
+            <button
+              class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              :title="$t('person.actions.more')"
+              :aria-label="$t('person.actions.more')"
+              :aria-expanded="actionsOpen"
+              @click="toggleActions"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
+            <div v-if="actionsOpen" class="fixed inset-0 z-10" @click="actionsOpen = false" />
+            <div
+              v-if="actionsOpen"
+              class="absolute right-0 top-full z-20 mt-1 w-64 rounded-xl border border-slate-200 bg-white py-1 text-sm shadow-xl"
+              role="menu"
+            >
+              <button v-if="isAdmin" class="block w-full px-3 py-2 text-left text-slate-700 hover:bg-slate-50" role="menuitem" @click="startMerge">
+                {{ $t('person.actions.merge') }}
+              </button>
+              <button
+                v-for="p in [parents.father, parents.mother].filter((x) => !!x)"
+                :key="p!.id"
+                class="block w-full truncate px-3 py-2 text-left text-slate-700 hover:bg-slate-50"
+                role="menuitem"
+                @click="unlinkParent(p!)"
+              >
+                {{ $t('person.actions.unlinkParent', { name: p!.name }) }}
+              </button>
+              <button class="block w-full px-3 py-2 text-left text-rose-600 hover:bg-rose-50" role="menuitem" @click="moveToTrash">
+                {{ $t('person.actions.trash') }}
+              </button>
+            </div>
+          </div>
+          <NuxtLink
+            v-if="isAdmin"
+            :to="{ path: localePath('/admin/history'), query: { person: individualId } }"
+            class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            :title="$t('person.history')"
+            :aria-label="$t('person.history')"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          </NuxtLink>
           <button class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" @click="emit('close')">✕</button>
         </div>
         </div>
@@ -283,7 +416,7 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
 
       <!-- TRYB EDYCJI: taby -->
       <div v-if="editing" class="flex min-h-0 flex-1 flex-col">
-        <nav class="grid shrink-0 grid-cols-4 border-b border-slate-100">
+        <nav class="grid shrink-0 grid-cols-5 border-b border-slate-100">
           <button
             v-for="t in EDIT_TABS"
             :key="t.key"
@@ -305,6 +438,7 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
           <PersonEditForm v-else-if="editTab === 'contact'" :person="data" section="contact" @saved="onUpdated" />
           <PersonTimelineEditor v-else-if="editTab === 'timeline'" :person="data" @changed="onUpdated" />
           <PersonGallery v-else-if="editTab === 'gallery'" :person="data" @avatar-changed="onUpdated" />
+          <PersonSourcesEditor v-else-if="editTab === 'sources'" :person="data" />
         </div>
       </div>
 
@@ -414,6 +548,9 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
             <li v-if="!visibleEvents.length" class="text-sm text-slate-400">{{ $t('person.timelineEmpty') }}</li>
           </ol>
         </section>
+
+        <!-- źródła (przeładowanie po wyjściu z edycji przez :key) -->
+        <PersonSources :key="`${data.id}-${editing}`" :person="data" />
       </div>
 
       <!-- stopka -->
@@ -438,6 +575,9 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
           <PersonAvatarEditor :person="data" @saved="onAvatarSaved" @cancel="avatarModal = false" />
         </div>
       </CommonModal>
+
+      <!-- scalanie z duplikatem (admin) -->
+      <PersonMergeDialog :pair="mergePair" :tree-id="data.treeId" @close="mergePair = null" @merged="onMerged" />
     </template>
   </div>
 </template>

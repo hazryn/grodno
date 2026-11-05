@@ -34,7 +34,9 @@
     "de": "Deutsch"
   },
   "landing": {
-    "nav": { "login": "Zaloguj się" },
+    "nav": {
+      "login": "Zaloguj się"
+    },
     "badge": "Rodzinne drzewo genealogiczne",
     "hero": {
       "title": "Drzewo rodziny {familyName}",
@@ -50,14 +52,38 @@
     "features": {
       "title": "Co znajdziesz w środku",
       "subtitle": "Wszystko, czego potrzeba, by historia rodziny żyła i rosła.",
-      "tree": { "title": "Interaktywne drzewo", "desc": "Przeglądaj pokolenia w górę i w dół, rozwijaj gałęzie i centruj widok na dowolnej osobie." },
-      "galleries": { "title": "Galerie zdjęć", "desc": "Albumy przy każdej osobie i parze, oznaczanie twarzy na zdjęciach, fotografie ślubne." },
-      "timeline": { "title": "Oś czasu życia", "desc": "Narodziny, śluby, miejsca, praca i ważne wydarzenia: cała historia w jednym miejscu." },
-      "profiles": { "title": "Bogate profile", "desc": "Biografie, nazwiska panieńskie, linki, dokumenty i wspomnienia o bliskich." },
-      "chat": { "title": "Czat i wspomnienia", "desc": "Rozmawiajcie, komentujcie zdjęcia i spisujcie rodzinne historie wspólnie." },
-      "reminders": { "title": "Przypomnienia", "desc": "Urodziny, imieniny i rocznice ślubu. Nigdy nie przegapisz ważnej daty." },
-      "map": { "title": "Mapa rodziny", "desc": "Zobacz, skąd pochodzą Twoi przodkowie i jak rodzina wędrowała przez pokolenia." },
-      "collaborate": { "title": "Wspólne tworzenie", "desc": "Każdy dokłada cegiełkę: zdjęcia, daty, historie. Drzewo rośnie razem z całą rodziną." }
+      "tree": {
+        "title": "Interaktywne drzewo",
+        "desc": "Przeglądaj pokolenia w górę i w dół, rozwijaj gałęzie i centruj widok na dowolnej osobie."
+      },
+      "galleries": {
+        "title": "Galerie zdjęć",
+        "desc": "Albumy przy każdej osobie i parze, oznaczanie twarzy na zdjęciach, fotografie ślubne."
+      },
+      "timeline": {
+        "title": "Oś czasu życia",
+        "desc": "Narodziny, śluby, miejsca, praca i ważne wydarzenia: cała historia w jednym miejscu."
+      },
+      "profiles": {
+        "title": "Bogate profile",
+        "desc": "Biografie, nazwiska panieńskie, linki, dokumenty i wspomnienia o bliskich."
+      },
+      "chat": {
+        "title": "Czat i wspomnienia",
+        "desc": "Rozmawiajcie, komentujcie zdjęcia i spisujcie rodzinne historie wspólnie."
+      },
+      "reminders": {
+        "title": "Przypomnienia",
+        "desc": "Urodziny, imieniny i rocznice ślubu. Nigdy nie przegapisz ważnej daty."
+      },
+      "map": {
+        "title": "Mapa rodziny",
+        "desc": "Zobacz, skąd pochodzą Twoi przodkowie i jak rodzina wędrowała przez pokolenia."
+      },
+      "collaborate": {
+        "title": "Wspólne tworzenie",
+        "desc": "Każdy dokłada cegiełkę: zdjęcia, daty, historie. Drzewo rośnie razem z całą rodziną."
+      }
     },
     "surnames": {
       "title": "Nazwiska w rodzinie",
@@ -138,7 +164,7 @@
     "displayPanel": "Panel",
     "displayModal": "Okno",
     "displayModeLabel": "Otwieranie osoby",
-    "accounts": "Konta",
+    "accounts": "Administracja",
     "settings": "Ustawienia",
     "logout": "Wyloguj",
     "loading": "Wczytywanie drzewa…",
@@ -155,7 +181,9 @@
     },
     "toastAddParentFather": "Dodawanie ojca dla „{name}”: edycja w fazie 2.",
     "toastAddParentMother": "Dodawanie matki dla „{name}”: edycja w fazie 2.",
-    "toastAddRelative": "{label} (dla „{name}”): edycja w fazie 2."
+    "toastAddRelative": "{label} (dla „{name}”): edycja w fazie 2.",
+    "sources": "Źródła",
+    "map": "Mapa"
   },
   "admin": {
     "title": "Konta",
@@ -187,7 +215,47 @@
     "delete": "Usuń",
     "deleteConfirm": "Usunąć konto {name}?",
     "successDelete": "Konto usunięte.",
-    "errorDelete": "Nie udało się usunąć konta."
+    "errorDelete": "Nie udało się usunąć konta.",
+    "accounts": {
+      "newAccount": "Nowe konto",
+      "newTitle": "Nowe konto",
+      "newIntro": "Osoba dostanie mail z linkiem do ustawienia hasła. Po ustawieniu hasła od razu wejdzie do drzewa.",
+      "email": "E-mail",
+      "firstName": "Imię",
+      "lastName": "Nazwisko",
+      "role": "Rola",
+      "roleAdmin": "Admin",
+      "roleAdminHint": "Edytuje drzewo i zarządza kontami.",
+      "roleMember": "Edytor",
+      "roleMemberHint": "Przegląda i edytuje drzewo.",
+      "roleViewer": "Tylko odczyt",
+      "roleViewerHint": "Przegląda drzewo, bez edycji.",
+      "mailLocale": "Język zaproszenia",
+      "locale_pl": "Polski",
+      "locale_en": "Angielski",
+      "locale_de": "Niemiecki",
+      "person": "Osoba w drzewie (opcjonalnie)",
+      "personHint": "Powiązanie ustawi drzewo „na tej osobie” i pozwoli pisać do niej na czacie. Można to zrobić też później.",
+      "personClear": "Zmień",
+      "personTaken": "Ta osoba ma już konto: {email}",
+      "sending": "Wysyłanie…",
+      "createAndInvite": "Utwórz i wyślij zaproszenie",
+      "successCreate": "Konto utworzone, zaproszenie wysłane na {email}.",
+      "errorCreate": "Nie udało się utworzyć konta.",
+      "errorDuplicate": "Konto z tym adresem e-mail już istnieje.",
+      "errorPerson": "Nie udało się wczytać osoby.",
+      "grantAdminConfirm": "Nadać {name} rolę admina?",
+      "revokeAdminConfirm": "Odebrać {name} rolę admina?",
+      "changeRole": "Zmień rolę",
+      "successRole": "{name}: rola zmieniona na „{role}”.",
+      "errorRole": "Nie udało się zmienić roli.",
+      "resendInvite": "Wyślij zaproszenie ponownie",
+      "successResend": "Zaproszenie wysłane ponownie na {email}.",
+      "errorResend": "Nie udało się wysłać zaproszenia.",
+      "invitedOn": "Zaproszenie wysłane {date}, hasło jeszcze nieustawione.",
+      "noPassword": "Hasło jeszcze nieustawione.",
+      "ownRoleLocked": "Nie możesz zmienić własnej roli."
+    }
   },
   "settings": {
     "title": "Ustawienia konta",
@@ -217,7 +285,13 @@
     },
     "edit": "Edytuj",
     "done": "Gotowe",
-    "tabs": { "data": "Dane", "contact": "Kontakt", "timeline": "Oś czasu", "gallery": "Galeria" },
+    "tabs": {
+      "data": "Dane",
+      "contact": "Kontakt",
+      "timeline": "Oś czasu",
+      "gallery": "Galeria",
+      "sources": "Źródła"
+    },
     "sectionAbout": "O osobie",
     "sectionExperience": "Doświadczenie",
     "experienceCurrent": "{from} – obecnie",
@@ -230,7 +304,23 @@
     "timelineSpouse": "z",
     "center": "⌖ Centruj w drzewie",
     "changeAvatar": "Zmień avatar",
-    "docAvatar": "Skan aktu / zdjęcie z galerii, kliknij, aby otworzyć"
+    "docAvatar": "Skan aktu / zdjęcie z galerii, kliknij, aby otworzyć",
+    "history": "Historia zmian",
+    "actions": {
+      "more": "Więcej",
+      "merge": "Scal z inną osobą (duplikat)…",
+      "unlinkParent": "Odepnij rodzica: {name}",
+      "unlink": "Odepnij",
+      "unlinkTitle": "Odpiąć rodzica?",
+      "unlinkMessage": "{parent} przestanie być rodzicem osoby {child}. Obie osoby zostają w drzewie.",
+      "unlinked": "Rodzic odpięty.",
+      "trash": "Przenieś do kosza",
+      "trashTitle": "Przenieść {name} do kosza?",
+      "trashMessage": "Osoba i jej związki znikną z drzewa. Administrator może je przywrócić w historii zmian.",
+      "trashed": "Osoba przeniesiona do kosza.",
+      "error": "Nie udało się zapisać zmiany."
+    },
+    "errorLoad": "Nie udało się wczytać osoby."
   },
   "editForm": {
     "firstName": "Imię",
@@ -400,7 +490,26 @@
     "partner": "Dodaj partnera / partnerkę",
     "son": "Dodaj syna",
     "daughter": "Dodaj córkę",
-    "exists": "już jest"
+    "exists": "już jest",
+    "modeNew": "Nowa osoba",
+    "modeExisting": "Osoba z drzewa",
+    "given": "Imię",
+    "surname": "Nazwisko (rodowe)",
+    "sex": "Płeć",
+    "sexM": "Mężczyzna",
+    "sexF": "Kobieta",
+    "sexU": "Nieznana",
+    "birthDate": "Data urodzenia",
+    "birthPlace": "Miejsce urodzenia",
+    "deceased": "Nie żyje",
+    "deathDate": "Data śmierci",
+    "deathPlace": "Miejsce śmierci",
+    "searchExisting": "Wyszukaj osobę w drzewie…",
+    "change": "Zmień",
+    "otherParent": "Drugi rodzic",
+    "otherParentUnknown": "Nieznany / brak w drzewie",
+    "save": "Dodaj",
+    "errorSave": "Nie udało się dodać osoby."
   },
   "chat": {
     "title": "Wiadomości",
@@ -437,7 +546,9 @@
     "photo": "Zdjęcie",
     "notContactable": "Nie można napisać do tej osoby.",
     "createError": "Nie udało się. Spróbuj ponownie.",
-    "time": { "now": "teraz" },
+    "time": {
+      "now": "teraz"
+    },
     "system": {
       "groupCreated": "Grupa utworzona",
       "groupRenamed": "Zmieniono nazwę grupy",
@@ -446,5 +557,225 @@
       "memberLeft": "Ktoś opuścił grupę",
       "generic": "Zaktualizowano rozmowę"
     }
+  },
+  "adminNav": {
+    "users": "Konta",
+    "history": "Historia zmian",
+    "duplicates": "Duplikaty"
+  },
+  "history": {
+    "title": "Historia zmian",
+    "intro": "Każda zmiana w drzewie: kto, kiedy i co. Pojedynczą zmianę można cofnąć, a cały stan drzewa przywrócić do chwili sprzed wybranej zmiany (to też da się później cofnąć).",
+    "onlyPerson": "Tylko: {name}",
+    "clearFilter": "Pokaż wszystkie zmiany",
+    "empty": "Brak zapisanych zmian.",
+    "database": "Zmiana bezpośrednio w bazie",
+    "changeCount": "{n} zmiana | {n} zmiany | {n} zmian",
+    "wasReverted": "cofnięta",
+    "revert": "Cofnij tę zmianę",
+    "restore": "Przywróć stan sprzed tej zmiany",
+    "revertTitle": "Cofnąć zmianę?",
+    "revertMessage": "Cofnę: {action}. Cofnięcie pojawi się w historii jako nowa zmiana.",
+    "restoreTitle": "Przywrócić stan drzewa?",
+    "restoreMessage": "Cofnę tę zmianę i wszystkie późniejsze (razem: {count}). Przywrócenie pojawi się w historii jako jedna zmiana i też da się je cofnąć.",
+    "reverted": "Zmiana cofnięta.",
+    "restored": "Przywrócono stan drzewa.",
+    "conflict": "Tych danych dotyczyły późniejsze zmiany. Użyj „Przywróć stan sprzed tej zmiany”.",
+    "errorLoad": "Nie udało się wczytać historii.",
+    "errorRevert": "Nie udało się cofnąć zmiany.",
+    "loadMore": "Starsze zmiany",
+    "op": {
+      "I": "dodano",
+      "U": "zmieniono",
+      "D": "usunięto"
+    },
+    "tables": {
+      "individuals": "Osoba",
+      "partnerships": "Związek",
+      "parent_child": "Rodzic → dziecko",
+      "events": "Zdarzenie",
+      "event_participants": "Uczestnik zdarzenia",
+      "media": "Zdjęcie",
+      "media_tags": "Oznaczenie na zdjęciu",
+      "places": "Miejsce",
+      "sources": "Źródło",
+      "citations": "Cytowanie"
+    },
+    "actions": {
+      "sql": "Zmiana w bazie danych",
+      "history_revert": "Cofnięcie zmiany",
+      "history_restore": "Przywrócenie stanu drzewa",
+      "individuals_update": "Edycja danych osoby",
+      "individuals_uploadAvatar": "Nowe zdjęcie profilowe",
+      "individuals_uploadMedia": "Dodanie zdjęć",
+      "individuals_reorder": "Kolejność zdjęć",
+      "individuals_addEvent": "Nowe zdarzenie",
+      "individuals_addMarriage": "Nowy związek",
+      "individuals_patchMarriage": "Edycja związku",
+      "individuals_deleteMarriage": "Usunięcie związku",
+      "individuals_marriagePhoto": "Zdjęcie ślubne",
+      "individuals_create": "Nowa osoba",
+      "individuals_addRelative": "Dodanie krewnego",
+      "individuals_remove": "Przeniesienie osoby do kosza",
+      "individuals_restore": "Przywrócenie osoby z kosza",
+      "individuals_merge": "Scalenie duplikatów",
+      "individuals_linkParent": "Dodanie rodzica",
+      "individuals_unlinkParent": "Odpięcie rodzica",
+      "events_patch": "Edycja zdarzenia",
+      "events_remove": "Usunięcie zdarzenia",
+      "media_patch": "Edycja zdjęcia",
+      "media_putTags": "Oznaczenia na zdjęciu",
+      "media_remove": "Usunięcie zdjęcia",
+      "sources_create": "Nowe źródło",
+      "sources_update": "Edycja źródła",
+      "sources_remove": "Usunięcie źródła",
+      "citations_create": "Nowe cytowanie",
+      "citations_update": "Edycja cytowania",
+      "citations_remove": "Usunięcie cytowania",
+      "citations_import": "Import cytowań z GEDCOM",
+      "places_geocode": "Geokodowanie miejsc"
+    }
+  },
+  "merge": {
+    "title": "Scal duplikaty",
+    "intro": "Porównaj oba rekordy. Po scaleniu zostaje jeden: dostaje imiona, zdarzenia, rodziców, związki, dzieci i zdjęcia z obu, a drugi trafia do kosza.",
+    "pickOther": "Wyszukaj drugi rekord tej samej osoby…",
+    "name": "Imię i nazwisko",
+    "birth": "Urodzenie",
+    "death": "Śmierć",
+    "father": "Ojciec",
+    "mother": "Matka",
+    "spouses": "Małżonkowie",
+    "children": "Dzieci",
+    "events": "Zdarzenia",
+    "source": "Pochodzenie",
+    "addedLater": "dodany później",
+    "keep": "Rekord, który zostaje",
+    "keepThis": "ten",
+    "mainName": "Główne imię i nazwisko",
+    "explain": "Pozostałe warianty imion zostaną jako dodatkowe. Te same zdarzenia (np. dwa wpisy urodzenia z tą samą datą) łączą się w jedno, z dokładniejszym miejscem. Scalenie można cofnąć w historii zmian.",
+    "confirm": "Scal",
+    "done": "Scalono.",
+    "errorLoad": "Nie udało się wczytać osób.",
+    "errorSave": "Nie udało się scalić."
+  },
+  "duplicates": {
+    "title": "Możliwe duplikaty",
+    "intro": "Pary osób, które wyglądają na ten sam rekord wpisany dwa razy: to samo imię i zgodne lata, a do tego te same daty, nazwisko albo wspólny małżonek, rodzic lub dziecko. Rekord po lewej to proponowany do zachowania.",
+    "empty": "Nie znalazłem możliwych duplikatów.",
+    "compare": "Porównaj i scal",
+    "notDuplicate": "To nie duplikat",
+    "dismissed": "Para ukryta.",
+    "errorLoad": "Nie udało się wczytać listy.",
+    "errorDismiss": "Nie udało się zapisać.",
+    "reasons": {
+      "sameBirthDate": "ta sama data urodzenia",
+      "sameDeathDate": "ta sama data śmierci",
+      "sameBirthYear": "ten sam rok urodzenia",
+      "sameDeathYear": "ten sam rok śmierci",
+      "sameSurname": "wspólne nazwisko",
+      "sharedSpouse": "wspólny małżonek",
+      "sharedParent": "wspólny rodzic",
+      "sharedChild": "wspólne dziecko"
+    }
+  },
+  "sources": {
+    "pageTitle": "Źródła",
+    "sectionTitle": "Źródła",
+    "general": "O osobie (ogólnie)",
+    "untitled": "Źródło bez tytułu",
+    "openScan": "Otwórz skan",
+    "more": "Więcej",
+    "less": "Mniej",
+    "target": "Czego dotyczy",
+    "source": "Źródło",
+    "searchSource": "Wyszukaj źródło (np. księga, parafia, archiwum)…",
+    "createNew": "Nowe źródło",
+    "newSource": "Nowe źródło",
+    "titlePlaceholder": "Tytuł, np. „Księga urodzeń parafii Chodecz 1890”",
+    "authorPlaceholder": "Autor / wystawca",
+    "repositoryPlaceholder": "Archiwum lub parafia, np. „AP Toruń”",
+    "callNumberPlaceholder": "Sygnatura",
+    "urlPlaceholder": "Link do źródła (np. szukajwarchiwach, Geneteka)",
+    "notePlaceholder": "Notatka",
+    "page": "Nr aktu / strona",
+    "pagePlaceholder": "np. akt 45/1890",
+    "link": "Link (do aktu, skanu, wpisu)",
+    "transcription": "Transkrypcja lub cytat",
+    "scan": "Skan z galerii osoby",
+    "noScan": "brak",
+    "qualityLabel": "Wiarygodność",
+    "quality": {
+      "q3": "źródło pierwotne",
+      "q2": "źródło pośrednie",
+      "q1": "wątpliwe",
+      "q0": "niepewne"
+    },
+    "types": {
+      "parish": "Księgi parafialne",
+      "civil": "Akta stanu cywilnego",
+      "census": "Spis ludności",
+      "military": "Dokumenty wojskowe",
+      "newspaper": "Prasa / nekrolog",
+      "grave": "Nagrobek / cmentarz",
+      "website": "Strona WWW / drzewo online",
+      "book": "Książka / publikacja",
+      "family": "Dokumenty i relacje rodzinne",
+      "other": "Inne"
+    },
+    "editorIntro": "Skąd wiemy to, co jest w drzewie: akt, wpis w księdze, nekrolog, strona WWW. Cytowanie może dotyczyć osoby albo konkretnego zdarzenia (urodzenia, ślubu, zgonu).",
+    "addCitation": "Dodaj źródło",
+    "empty": "Brak źródeł dla tej osoby.",
+    "saved": "Zapisano.",
+    "removeTitle": "Usunąć to cytowanie?",
+    "removeSourceTitle": "Usunąć źródło?",
+    "searchPlaceholder": "Szukaj źródła (tytuł, archiwum, sygnatura, autor)…",
+    "noSources": "Brak źródeł.",
+    "citationCount": "{n} cytowanie | {n} cytowania | {n} cytowań",
+    "errorLoad": "Nie udało się wczytać źródeł.",
+    "errorSave": "Nie udało się zapisać."
+  },
+  "map": {
+    "title": "Mapa rodzinna",
+    "back": "Wróć do drzewa",
+    "loading": "Wczytywanie mapy…",
+    "errorLoad": "Nie udało się wczytać danych mapy.",
+    "errorMap": "Nie udało się uruchomić mapy w tej przeglądarce.",
+    "noData": "Żadne miejsce nie ma jeszcze współrzędnych. Administrator musi uruchomić geokodowanie miejsc.",
+    "searchPlaceholder": "Osoba lub nazwisko…",
+    "matching": "pasuje: {n}",
+    "filters": "Filtry",
+    "filtersOffForRoute": "Przy pokazanej trasie widać wszystkie zdarzenia tej osoby; filtry działają po jej zamknięciu.",
+    "groups": {
+      "birth": "Urodzenia i chrzty",
+      "marriage": "Śluby",
+      "residence": "Zamieszkanie",
+      "migration": "Migracje",
+      "death": "Zgony",
+      "burial": "Pochówki",
+      "other": "Inne"
+    },
+    "undated": "Pokaż zdarzenia bez daty (przy pełnym zakresie lat)",
+    "approx": "Pokaż miejsca przybliżone (znany tylko region lub kraj)",
+    "reset": "Wyczyść filtry",
+    "years": "Lata",
+    "yearFrom": "Od roku",
+    "yearTo": "Do roku",
+    "play": "Odtwórz w czasie",
+    "pause": "Zatrzymaj",
+    "shown": "Na mapie: {n}",
+    "noCoords": "bez współrzędnych: {n}",
+    "route": "Trasa życia",
+    "clearPerson": "Zamknij trasę",
+    "showRoute": "Trasa",
+    "noRoute": "Ta osoba nie ma zdarzeń z miejscem na mapie.",
+    "eventsCount": "{n} zdarzenie | {n} zdarzenia | {n} zdarzeń",
+    "precision": {
+      "region": "położenie przybliżone (region)",
+      "country": "położenie przybliżone (kraj)"
+    },
+    "approxBurial": "Cmentarz bez współrzędnych, pokazany w miejscu śmierci",
+    "more": "…i jeszcze {n}. Zawęź filtry, żeby zobaczyć resztę.",
+    "close": "Zamknij"
   }
 }

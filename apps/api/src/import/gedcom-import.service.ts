@@ -49,7 +49,7 @@ const RODNO_UUID_NS = '8f3a2b1c-4d5e-5f60-9a7b-1c2d3e4f5a6b';
 
 /**
  * Deterministyczny UUID v5 (SHA-1) z (przestrzeń nazw, nazwa). Te same wejścia →
- * ten sam UUID, więc re-import NIE zmienia kluczy głównych — linki `?p=<id>` są
+ * ten sam UUID, więc re-import NIE zmienia kluczy głównych - linki `?p=<id>` są
  * trwałe między importami. Klucz wyprowadzamy z (treeId + xref), bo xref z GEDCOM
  * jest stabilny, a `randomUUID()` losowałby nowe id przy każdym imporcie.
  */
@@ -109,7 +109,7 @@ export class GedcomImportService {
     text: string,
     mode: 'replace' | 'seedIfEmpty' = 'replace',
   ): Promise<ImportStats> {
-    // seed-once: DB jest źródłem prawdy — gdy drzewo ma już osoby, nie czyść i nie nadpisuj.
+    // seed-once: DB jest źródłem prawdy - gdy drzewo ma już osoby, nie czyść i nie nadpisuj.
     if (mode === 'seedIfEmpty') {
       const tree = await this.ds.getRepository(Tree).findOne({ where: { name: treeName } });
       if (tree) {
@@ -118,7 +118,7 @@ export class GedcomImportService {
           .count({ where: { treeId: tree.id } });
         if (count > 0) {
           this.logger.log(
-            `seed-if-empty: drzewo "${treeName}" ma ${count} osób — pomijam import (DB = źródło prawdy)`,
+            `seed-if-empty: drzewo "${treeName}" ma ${count} osób - pomijam import (DB = źródło prawdy)`,
           );
           return {
             treeId: tree.id,
@@ -151,30 +151,32 @@ export class GedcomImportService {
       childFamilyOf: new Map(),
     };
 
-    // Pass 1 — źródła i media (potrzebne do pointerów OBJE/SOUR w osobach).
+    // Pass 1 - źródła i media (potrzebne do pointerów OBJE/SOUR w osobach).
     for (const rec of roots) {
       if (rec.tag === 'SOUR' && rec.xref) this.buildSource(rec, ctx);
       else if (rec.tag === 'OBJE' && rec.xref) this.buildMedia(rec, ctx);
     }
 
-    // Pass 2 — osoby.
+    // Pass 2 - osoby.
     for (const rec of roots) {
       if (rec.tag === 'INDI' && rec.xref) this.buildIndividual(rec, ctx);
     }
 
-    // Pass 3 — rodziny (rozwiązują pointery osób).
+    // Pass 3 - rodziny (rozwiązują pointery osób).
     for (const rec of roots) {
       if (rec.tag === 'FAM' && rec.xref) this.buildFamily(rec, ctx);
     }
 
-    // Pass 4 — flagi grafu (hasParents / childCount).
+    // Pass 4 - flagi grafu (hasParents / childCount).
     this.computeGraphFlags(ctx);
 
-    // Pass 5 — nazwiska po ślubie kobiet (z nazwiska męża, forma żeńska).
+    // Pass 5 - nazwiska po ślubie kobiet (z nazwiska męża, forma żeńska).
     this.deriveMarriedNames(ctx);
 
     // Zapis w transakcji (z wyczyszczeniem poprzedniego drzewa o tej nazwie).
     await this.ds.transaction(async (m) => {
+      // import to zasiew całego drzewa, nie edycja: nie zapisujemy go w historii zmian
+      await m.query(`SELECT set_config('rodno.audit_off', 'on', true)`);
       await this.wipeTree(m, treeName);
       const tree = m.create(Tree, { id: treeId, name: treeName, title: treeName });
       await m.save(tree);
@@ -211,7 +213,7 @@ export class GedcomImportService {
     s.title = childValue(rec, 'TITL') ?? childValue(rec, 'ABBR') ?? null;
     s.author = childValue(rec, 'AUTH') ?? null;
     s.text = childValue(rec, 'TEXT') ?? null;
-    ctx.sources.set(s.xref, s);
+    ctx.sources.set(rec.xref!, s);
   }
 
   private buildMedia(rec: GedcomNode, ctx: BuildContext): void {
@@ -246,7 +248,7 @@ export class GedcomImportService {
     indi.names = names;
     indi.primaryName = names[0]?.full ?? '…';
 
-    // Foto — pierwszy pointer OBJE → media (URL do MinIO).
+    // Foto - pierwszy pointer OBJE → media (URL do MinIO).
     indi.photoUrl = null;
     for (const obje of childrenWithTag(rec, 'OBJE')) {
       const ptr = asPointer(obje.value);
@@ -296,7 +298,7 @@ export class GedcomImportService {
     indi.experience = this.buildExperience(rec);
     indi.links = this.collectLinks(rec);
 
-    // FAMC — zapamiętaj pierwszą rodzinę rodzicielską.
+    // FAMC - zapamiętaj pierwszą rodzinę rodzicielską.
     const famc = childrenWithTag(rec, 'FAMC')
       .map((n) => asPointer(n.value))
       .find((p): p is string => p !== null);
@@ -366,7 +368,7 @@ export class GedcomImportService {
       ev.placeName = null;
     }
 
-    // Wartość zdarzenia (np. zawód przy OCCU) — pomiń "Y" (znacznik zaistnienia).
+    // Wartość zdarzenia (np. zawód przy OCCU) - pomiń "Y" (znacznik zaistnienia).
     const v = node.value?.trim();
     ev.value = v && v !== 'Y' ? v : null;
     return ev;
@@ -546,7 +548,7 @@ export class GedcomImportService {
 
   private guessLiving(birthYear: number | null, hasDeathTag: boolean): boolean {
     if (hasDeathTag) return false;
-    if (birthYear === null) return false; // brak danych historyczny — nie oznaczamy jako żyjący
+    if (birthYear === null) return false; // brak danych historyczny - nie oznaczamy jako żyjący
     const currentYear = new Date().getFullYear();
     return currentYear - birthYear < 100;
   }

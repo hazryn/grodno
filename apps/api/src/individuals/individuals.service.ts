@@ -343,7 +343,8 @@ export class IndividualsService {
       }
       unions.push({
         spouse: sp ? this.toCard(sp, locale) : null,
-        relation: sp ? relBySpouse.get(sp.id) ?? 'partner' : null,
+        // współrodzic bez zapisanego związku: domyślnie małżeństwo (konwencja GEDCOM, brak daty ślubu nie znaczy braku ślubu)
+        relation: sp ? relBySpouse.get(sp.id) ?? 'married' : null,
         children: kidEnts.map((c) => this.toCard(c, locale)),
       });
     }
@@ -683,11 +684,10 @@ export class IndividualsService {
     indi.photoUrl = key;
     await this.indiRepo.save(indi);
 
-    // skasuj poprzedni avatar (tylko jeśli był wgrany przez UI)
+    // usuń wpis poprzedniego avatara (tylko jeśli był wgrany przez UI); plik zostaje w MinIO, żeby historia zmian mogła go przywrócić
     if (prevId && prevId !== m.id) {
       const prev = await this.mediaRepo.findOne({ where: { id: prevId } });
       if (prev?.isAvatar && prev.storageKey) {
-        await this.media.deleteObject(prev.storageKey).catch(() => undefined);
         await this.mediaRepo.delete(prev.id);
       }
     }
@@ -770,7 +770,7 @@ export class IndividualsService {
   async deleteMedia(mediaId: string): Promise<void> {
     const m = await this.mediaRepo.findOne({ where: { id: mediaId } });
     if (!m) throw new NotFoundException(`Media ${mediaId} nie istnieje`);
-    if (m.storageKey) await this.media.deleteObject(m.storageKey).catch(() => undefined);
+    // Plik zostaje w MinIO: usunięcie da się cofnąć z historii zmian.
     await this.tagRepo.delete({ mediaId });
     await this.mediaRepo.delete(mediaId);
   }
@@ -874,7 +874,6 @@ export class IndividualsService {
     if (!p) throw new NotFoundException(`Małżeństwo ${partnershipId} nie istnieje`);
     // zdjęcie ślubu
     const photo = await this.mediaRepo.findOne({ where: { partnershipId } });
-    if (photo?.storageKey) await this.media.deleteObject(photo.storageKey).catch(() => undefined);
     if (photo) await this.mediaRepo.delete(photo.id);
     // zdarzenia pary + partnerstwo
     await this.eventRepo.delete({ partnershipId });
@@ -894,7 +893,6 @@ export class IndividualsService {
     // zastąp poprzednie zdjęcie ślubu
     const prev = await this.mediaRepo.findOne({ where: { partnershipId } });
     if (prev) {
-      if (prev.storageKey) await this.media.deleteObject(prev.storageKey).catch(() => undefined);
       await this.mediaRepo.delete(prev.id);
     }
     const m = this.mediaRepo.create({
@@ -1112,7 +1110,7 @@ export class IndividualsService {
   }
 
   /** Przelicza zdenormalizowane pola urodzenia/śmierci + lifespan/deceased/isLiving z events. */
-  private async resyncVitals(individualId: string): Promise<void> {
+  async resyncVitals(individualId: string): Promise<void> {
     const indi = await this.indiRepo.findOne({ where: { id: individualId } });
     if (!indi) return;
     const events = await this.eventRepo.find({ where: { individualId } });

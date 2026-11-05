@@ -11,6 +11,9 @@ import { AccessModule } from './access/access.module';
 import { MailModule } from './mail/mail.module';
 import { MediaModule } from './media/media.module';
 import { ChatModule } from './chat/chat.module';
+import { HistoryModule } from './history/history.module';
+import { SourcesModule } from './sources/sources.module';
+import { MapModule } from './map/map.module';
 
 @Module({
   imports: [
@@ -31,6 +34,9 @@ import { ChatModule } from './chat/chat.module';
     AuthModule,
     AccessModule,
     ChatModule,
+    HistoryModule,
+    SourcesModule,
+    MapModule,
   ],
 })
 export class AppModule {}

@@ -34,7 +34,9 @@
     "de": "Deutsch"
   },
   "landing": {
-    "nav": { "login": "Log in" },
+    "nav": {
+      "login": "Log in"
+    },
     "badge": "Family tree",
     "hero": {
       "title": "{familyName} family tree",
@@ -50,14 +52,38 @@
     "features": {
       "title": "What's inside",
       "subtitle": "Everything you need to keep the family story alive and growing.",
-      "tree": { "title": "Interactive tree", "desc": "Browse generations up and down, expand branches and center the view on anyone." },
-      "galleries": { "title": "Photo galleries", "desc": "Albums for every person and couple, face tagging on photos, wedding pictures." },
-      "timeline": { "title": "Life timeline", "desc": "Births, marriages, places, work and key events: the whole story in one place." },
-      "profiles": { "title": "Rich profiles", "desc": "Biographies, maiden names, links, documents and memories of loved ones." },
-      "chat": { "title": "Chat and memories", "desc": "Talk, comment on photos and write down family stories together." },
-      "reminders": { "title": "Reminders", "desc": "Birthdays, name days and wedding anniversaries. Never miss an important date." },
-      "map": { "title": "Family map", "desc": "See where your ancestors came from and how the family migrated through generations." },
-      "collaborate": { "title": "Build it together", "desc": "Everyone adds a piece: photos, dates, stories. The tree grows with the whole family." }
+      "tree": {
+        "title": "Interactive tree",
+        "desc": "Browse generations up and down, expand branches and center the view on anyone."
+      },
+      "galleries": {
+        "title": "Photo galleries",
+        "desc": "Albums for every person and couple, face tagging on photos, wedding pictures."
+      },
+      "timeline": {
+        "title": "Life timeline",
+        "desc": "Births, marriages, places, work and key events: the whole story in one place."
+      },
+      "profiles": {
+        "title": "Rich profiles",
+        "desc": "Biographies, maiden names, links, documents and memories of loved ones."
+      },
+      "chat": {
+        "title": "Chat and memories",
+        "desc": "Talk, comment on photos and write down family stories together."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "desc": "Birthdays, name days and wedding anniversaries. Never miss an important date."
+      },
+      "map": {
+        "title": "Family map",
+        "desc": "See where your ancestors came from and how the family migrated through generations."
+      },
+      "collaborate": {
+        "title": "Build it together",
+        "desc": "Everyone adds a piece: photos, dates, stories. The tree grows with the whole family."
+      }
     },
     "surnames": {
       "title": "Surnames in the family",
@@ -138,7 +164,7 @@
     "displayPanel": "Panel",
     "displayModal": "Window",
     "displayModeLabel": "Open person as",
-    "accounts": "Accounts",
+    "accounts": "Administration",
     "settings": "Settings",
     "logout": "Log out",
     "loading": "Loading tree…",
@@ -155,7 +181,9 @@
     },
     "toastAddParentFather": "Adding father for “{name}”: editing in phase 2.",
     "toastAddParentMother": "Adding mother for “{name}”: editing in phase 2.",
-    "toastAddRelative": "{label} (for “{name}”): editing in phase 2."
+    "toastAddRelative": "{label} (for “{name}”): editing in phase 2.",
+    "sources": "Sources",
+    "map": "Map"
   },
   "admin": {
     "title": "Accounts",
@@ -187,7 +215,47 @@
     "delete": "Delete",
     "deleteConfirm": "Delete account {name}?",
     "successDelete": "Account deleted.",
-    "errorDelete": "Couldn't delete the account."
+    "errorDelete": "Couldn't delete the account.",
+    "accounts": {
+      "newAccount": "New account",
+      "newTitle": "New account",
+      "newIntro": "The person will get an e-mail with a link to set a password. Once the password is set, they can open the tree right away.",
+      "email": "E-mail",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "role": "Role",
+      "roleAdmin": "Admin",
+      "roleAdminHint": "Edits the tree and manages accounts.",
+      "roleMember": "Editor",
+      "roleMemberHint": "Views and edits the tree.",
+      "roleViewer": "Read only",
+      "roleViewerHint": "Views the tree, no editing.",
+      "mailLocale": "Invitation language",
+      "locale_pl": "Polish",
+      "locale_en": "English",
+      "locale_de": "German",
+      "person": "Person in the tree (optional)",
+      "personHint": "Linking centres the tree on this person and lets others message them in the chat. You can also do this later.",
+      "personClear": "Change",
+      "personTaken": "This person already has an account: {email}",
+      "sending": "Sending…",
+      "createAndInvite": "Create and send invitation",
+      "successCreate": "Account created, invitation sent to {email}.",
+      "errorCreate": "Could not create the account.",
+      "errorDuplicate": "An account with this e-mail address already exists.",
+      "errorPerson": "Could not load the person.",
+      "grantAdminConfirm": "Make {name} an admin?",
+      "revokeAdminConfirm": "Remove admin role from {name}?",
+      "changeRole": "Change role",
+      "successRole": "{name}: role changed to “{role}”.",
+      "errorRole": "Could not change the role.",
+      "resendInvite": "Resend invitation",
+      "successResend": "Invitation sent again to {email}.",
+      "errorResend": "Could not send the invitation.",
+      "invitedOn": "Invitation sent on {date}, password not set yet.",
+      "noPassword": "Password not set yet.",
+      "ownRoleLocked": "You can't change your own role."
+    }
   },
   "settings": {
     "title": "Account settings",
@@ -217,7 +285,13 @@
     },
     "edit": "Edit",
     "done": "Done",
-    "tabs": { "data": "Details", "contact": "Contact", "timeline": "Timeline", "gallery": "Gallery" },
+    "tabs": {
+      "data": "Details",
+      "contact": "Contact",
+      "timeline": "Timeline",
+      "gallery": "Gallery",
+      "sources": "Sources"
+    },
     "sectionAbout": "About",
     "sectionExperience": "Experience",
     "experienceCurrent": "{from} – present",
@@ -230,7 +304,23 @@
     "timelineSpouse": "with",
     "center": "⌖ Center in tree",
     "changeAvatar": "Change avatar",
-    "docAvatar": "Record scan / gallery photo, click to open"
+    "docAvatar": "Record scan / gallery photo, click to open",
+    "history": "Change history",
+    "actions": {
+      "more": "More",
+      "merge": "Merge with another person (duplicate)…",
+      "unlinkParent": "Unlink parent: {name}",
+      "unlink": "Unlink",
+      "unlinkTitle": "Unlink the parent?",
+      "unlinkMessage": "{parent} will no longer be a parent of {child}. Both people stay in the tree.",
+      "unlinked": "Parent unlinked.",
+      "trash": "Move to trash",
+      "trashTitle": "Move {name} to trash?",
+      "trashMessage": "The person and their unions disappear from the tree. An administrator can restore them from the change history.",
+      "trashed": "Person moved to trash.",
+      "error": "Could not save the change."
+    },
+    "errorLoad": "Could not load the person."
   },
   "editForm": {
     "firstName": "First name",
@@ -400,7 +490,26 @@
     "partner": "Add partner",
     "son": "Add son",
     "daughter": "Add daughter",
-    "exists": "already there"
+    "exists": "already there",
+    "modeNew": "New person",
+    "modeExisting": "Person from the tree",
+    "given": "Given name",
+    "surname": "Surname (at birth)",
+    "sex": "Sex",
+    "sexM": "Male",
+    "sexF": "Female",
+    "sexU": "Unknown",
+    "birthDate": "Date of birth",
+    "birthPlace": "Place of birth",
+    "deceased": "Deceased",
+    "deathDate": "Date of death",
+    "deathPlace": "Place of death",
+    "searchExisting": "Search the tree…",
+    "change": "Change",
+    "otherParent": "Other parent",
+    "otherParentUnknown": "Unknown / not in the tree",
+    "save": "Add",
+    "errorSave": "Could not add the person."
   },
   "chat": {
     "title": "Messages",
@@ -437,7 +546,9 @@
     "photo": "Photo",
     "notContactable": "You can't message this person.",
     "createError": "Something went wrong. Try again.",
-    "time": { "now": "now" },
+    "time": {
+      "now": "now"
+    },
     "system": {
       "groupCreated": "Group created",
       "groupRenamed": "Group renamed",
@@ -446,5 +557,225 @@
       "memberLeft": "Someone left the group",
       "generic": "Conversation updated"
     }
+  },
+  "adminNav": {
+    "users": "Accounts",
+    "history": "Change history",
+    "duplicates": "Duplicates"
+  },
+  "history": {
+    "title": "Change history",
+    "intro": "Every change to the tree: who, when and what. You can undo a single change, or restore the whole tree to the moment before a chosen change (which can be undone later too).",
+    "onlyPerson": "Only: {name}",
+    "clearFilter": "Show all changes",
+    "empty": "No recorded changes.",
+    "database": "Direct database change",
+    "changeCount": "{n} change | {n} changes",
+    "wasReverted": "undone",
+    "revert": "Undo this change",
+    "restore": "Restore the state before this change",
+    "revertTitle": "Undo this change?",
+    "revertMessage": "I will undo: {action}. The undo appears in the history as a new change.",
+    "restoreTitle": "Restore the tree?",
+    "restoreMessage": "I will undo this change and all later ones ({count} in total). The restore appears in the history as one change and can be undone too.",
+    "reverted": "Change undone.",
+    "restored": "Tree restored.",
+    "conflict": "Later changes touched the same data. Use “Restore the state before this change”.",
+    "errorLoad": "Could not load the history.",
+    "errorRevert": "Could not undo the change.",
+    "loadMore": "Older changes",
+    "op": {
+      "I": "added",
+      "U": "changed",
+      "D": "removed"
+    },
+    "tables": {
+      "individuals": "Person",
+      "partnerships": "Union",
+      "parent_child": "Parent → child",
+      "events": "Event",
+      "event_participants": "Event participant",
+      "media": "Photo",
+      "media_tags": "Photo tag",
+      "places": "Place",
+      "sources": "Source",
+      "citations": "Citation"
+    },
+    "actions": {
+      "sql": "Database change",
+      "history_revert": "Undo",
+      "history_restore": "Tree restore",
+      "individuals_update": "Person details edited",
+      "individuals_uploadAvatar": "New profile photo",
+      "individuals_uploadMedia": "Photos added",
+      "individuals_reorder": "Photo order",
+      "individuals_addEvent": "New event",
+      "individuals_addMarriage": "New union",
+      "individuals_patchMarriage": "Union edited",
+      "individuals_deleteMarriage": "Union removed",
+      "individuals_marriagePhoto": "Wedding photo",
+      "individuals_create": "New person",
+      "individuals_addRelative": "Relative added",
+      "individuals_remove": "Person moved to trash",
+      "individuals_restore": "Person restored from trash",
+      "individuals_merge": "Duplicates merged",
+      "individuals_linkParent": "Parent added",
+      "individuals_unlinkParent": "Parent unlinked",
+      "events_patch": "Event edited",
+      "events_remove": "Event removed",
+      "media_patch": "Photo edited",
+      "media_putTags": "Photo tags",
+      "media_remove": "Photo removed",
+      "sources_create": "New source",
+      "sources_update": "Source edited",
+      "sources_remove": "Source removed",
+      "citations_create": "New citation",
+      "citations_update": "Citation edited",
+      "citations_remove": "Citation removed",
+      "citations_import": "Citations imported from GEDCOM",
+      "places_geocode": "Place geocoding"
+    }
+  },
+  "merge": {
+    "title": "Merge duplicates",
+    "intro": "Compare both records. After merging one remains: it gets the names, events, parents, unions, children and photos of both, and the other goes to the trash.",
+    "pickOther": "Search for the other record of the same person…",
+    "name": "Name",
+    "birth": "Birth",
+    "death": "Death",
+    "father": "Father",
+    "mother": "Mother",
+    "spouses": "Spouses",
+    "children": "Children",
+    "events": "Events",
+    "source": "Origin",
+    "addedLater": "added later",
+    "keep": "Record to keep",
+    "keepThis": "this one",
+    "mainName": "Main name",
+    "explain": "Other name variants stay as alternates. Identical events (e.g. two birth entries with the same date) are combined into one, keeping the more precise place. The merge can be undone in the change history.",
+    "confirm": "Merge",
+    "done": "Merged.",
+    "errorLoad": "Could not load the people.",
+    "errorSave": "Could not merge."
+  },
+  "duplicates": {
+    "title": "Possible duplicates",
+    "intro": "Pairs of people that look like the same record entered twice: same given name and matching years, plus the same dates, surname, or a shared spouse, parent or child. The record on the left is the suggested one to keep.",
+    "empty": "No possible duplicates found.",
+    "compare": "Compare and merge",
+    "notDuplicate": "Not a duplicate",
+    "dismissed": "Pair hidden.",
+    "errorLoad": "Could not load the list.",
+    "errorDismiss": "Could not save.",
+    "reasons": {
+      "sameBirthDate": "same birth date",
+      "sameDeathDate": "same death date",
+      "sameBirthYear": "same birth year",
+      "sameDeathYear": "same death year",
+      "sameSurname": "shared surname",
+      "sharedSpouse": "shared spouse",
+      "sharedParent": "shared parent",
+      "sharedChild": "shared child"
+    }
+  },
+  "sources": {
+    "pageTitle": "Sources",
+    "sectionTitle": "Sources",
+    "general": "About the person (general)",
+    "untitled": "Untitled source",
+    "openScan": "Open scan",
+    "more": "More",
+    "less": "Less",
+    "target": "Applies to",
+    "source": "Source",
+    "searchSource": "Search sources (register, parish, archive)…",
+    "createNew": "New source",
+    "newSource": "New source",
+    "titlePlaceholder": "Title, e.g. “Chodecz parish births 1890”",
+    "authorPlaceholder": "Author / issuer",
+    "repositoryPlaceholder": "Archive or parish",
+    "callNumberPlaceholder": "Call number",
+    "urlPlaceholder": "Link to the source",
+    "notePlaceholder": "Note",
+    "page": "Record no. / page",
+    "pagePlaceholder": "e.g. record 45/1890",
+    "link": "Link (to the record, scan, entry)",
+    "transcription": "Transcription or quote",
+    "scan": "Scan from the person's gallery",
+    "noScan": "none",
+    "qualityLabel": "Reliability",
+    "quality": {
+      "q3": "primary source",
+      "q2": "secondary source",
+      "q1": "questionable",
+      "q0": "unreliable"
+    },
+    "types": {
+      "parish": "Parish registers",
+      "civil": "Civil registration",
+      "census": "Census",
+      "military": "Military records",
+      "newspaper": "Newspaper / obituary",
+      "grave": "Grave / cemetery",
+      "website": "Website / online tree",
+      "book": "Book / publication",
+      "family": "Family documents and accounts",
+      "other": "Other"
+    },
+    "editorIntro": "How we know what is in the tree: a record, a register entry, an obituary, a website. A citation can apply to the person or to a specific event (birth, marriage, death).",
+    "addCitation": "Add a source",
+    "empty": "No sources for this person.",
+    "saved": "Saved.",
+    "removeTitle": "Remove this citation?",
+    "removeSourceTitle": "Remove the source?",
+    "searchPlaceholder": "Search sources (title, archive, call number, author)…",
+    "noSources": "No sources.",
+    "citationCount": "{n} citation | {n} citations",
+    "errorLoad": "Could not load the sources.",
+    "errorSave": "Could not save."
+  },
+  "map": {
+    "title": "Family map",
+    "back": "Back to tree",
+    "loading": "Loading map…",
+    "errorLoad": "Could not load map data.",
+    "errorMap": "The map could not start in this browser.",
+    "noData": "No place has coordinates yet. An administrator needs to run place geocoding.",
+    "searchPlaceholder": "Person or surname…",
+    "matching": "matches: {n}",
+    "filters": "Filters",
+    "filtersOffForRoute": "While a route is shown, all events of that person are visible; filters apply again once you close it.",
+    "groups": {
+      "birth": "Births and baptisms",
+      "marriage": "Marriages",
+      "residence": "Residence",
+      "migration": "Migration",
+      "death": "Deaths",
+      "burial": "Burials",
+      "other": "Other"
+    },
+    "undated": "Show undated events (when the full year range is selected)",
+    "approx": "Show approximate places (only region or country known)",
+    "reset": "Clear filters",
+    "years": "Years",
+    "yearFrom": "From year",
+    "yearTo": "To year",
+    "play": "Play through time",
+    "pause": "Pause",
+    "shown": "On the map: {n}",
+    "noCoords": "without coordinates: {n}",
+    "route": "Life route",
+    "clearPerson": "Close route",
+    "showRoute": "Route",
+    "noRoute": "This person has no events with a place on the map.",
+    "eventsCount": "{n} event | {n} events",
+    "precision": {
+      "region": "approximate location (region)",
+      "country": "approximate location (country)"
+    },
+    "approxBurial": "Cemetery without coordinates, shown at the place of death",
+    "more": "…and {n} more. Narrow the filters to see the rest.",
+    "close": "Close"
   }
 }

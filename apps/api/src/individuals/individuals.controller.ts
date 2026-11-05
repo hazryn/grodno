@@ -17,9 +17,18 @@ import {
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ReadOnlyGuard } from '../auth/read-only.guard';
+import { AdminGuard } from '../auth/admin.guard';
+import { ChangesetInterceptor } from '../history/changeset.interceptor';
+import { GraphService } from './graph.service';
 import type {
   Bundle,
   BundlePayload,
+  CreatePersonInput,
+  CreatePersonResult,
+  LinkRelativeInput,
+  MergeInput,
+  MergeResultDto,
   EventDto,
   IndividualDto,
   Locale,
@@ -51,10 +60,56 @@ function viewerLocale(req: Request): Locale {
   return normalizeLocale((req as Request & { user?: { locale?: string } }).user?.locale);
 }
 
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ReadOnlyGuard)
+@UseInterceptors(ChangesetInterceptor)
 @Controller('individuals')
 export class IndividualsController {
-  constructor(private readonly service: IndividualsService) {}
+  constructor(
+    private readonly service: IndividualsService,
+    private readonly graph: GraphService,
+  ) {}
+
+  /* ------------------------------- osoby i relacje ------------------------------- */
+
+  /** Nowa osoba, opcjonalnie od razu jako krewny innej (ojciec, matka, rodzeństwo, partner, dziecko). */
+  @Post()
+  create(@Body() body: CreatePersonInput): Promise<CreatePersonResult> {
+    return this.graph.create(body);
+  }
+
+  /** Podepnij istniejącą osobę jako krewnego. */
+  @Post(':id/relatives')
+  async addRelative(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: LinkRelativeInput,
+  ): Promise<void> {
+    await this.graph.linkExisting(id, body.kind, body.relativeId, body.otherParentId);
+  }
+
+  /** Odepnij rodzica (krawędź rodzic → dziecko). */
+  @Delete(':id/parents/:parentId')
+  unlinkParent(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('parentId', new ParseUUIDPipe()) parentId: string,
+  ): Promise<void> {
+    return this.graph.unlinkParent(id, parentId);
+  }
+
+  /** Przenieś osobę do kosza (przywrócenie z historii zmian). */
+  @Delete(':id')
+  remove(@Param('id', new ParseUUIDPipe()) id: string): Promise<void> {
+    return this.graph.remove(id);
+  }
+
+  /** Scal duplikat `otherId` z tą osobą (tylko admin). */
+  @Post(':id/merge')
+  @UseGuards(AdminGuard)
+  merge(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: MergeInput,
+  ): Promise<MergeResultDto> {
+    return this.graph.merge(id, body.otherId, body.primaryNameFrom ?? 'keep');
+  }
 
   /** Lista / wyszukiwarka osób w drzewie. */
   @Get()

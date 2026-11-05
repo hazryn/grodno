@@ -30,6 +30,10 @@ export type {
   MediaDto,
   MarriageDto,
   SourceDto,
+  SourceType,
+  SourceInput,
+  CitationDto,
+  CitationInput,
   WorkExperience,
   WebLink,
   Award,
@@ -56,6 +60,26 @@ export { formatPersonName, alternateNames, votoLabel, femaleSurname, VOTO_LABELS
 export type { PersonCard, Bundle, BundlePayload, SpouseRelation, Union } from './bundle.js';
 
 export type {
+  RelativeKind,
+  NewPersonInput,
+  CreatePersonInput,
+  LinkRelativeInput,
+  CreatePersonResult,
+  MergeInput,
+  MergeResultDto,
+  DuplicateReason,
+  DuplicatePairDto,
+} from './graph.js';
+
+export type {
+  HistoryPersonRef,
+  ChangesetDto,
+  ChangeFieldDto,
+  ChangeDto,
+  ChangesetDetailDto,
+} from './history.js';
+
+export type {
   ConversationType,
   ChatMessageType,
   ParticipantRole,
@@ -73,3 +97,8 @@ export type {
   ReactionUpdatePayload,
   ConversationUpdatedPayload,
 } from './chat.js';
+
+export type { UserRole, CreateAccountBody } from './accounts.js';
+
+export { MAP_EVENT_GROUPS, mapEventGroup, mapEventRank } from './map.js';
+export type { MapPrecision, MapEventGroup, MapPlaceDto, MapPersonDto, MapEventTuple, MapData } from './map.js';

@@ -34,7 +34,9 @@
     "de": "Deutsch"
   },
   "landing": {
-    "nav": { "login": "Anmelden" },
+    "nav": {
+      "login": "Anmelden"
+    },
     "badge": "Familienstammbaum",
     "hero": {
       "title": "Stammbaum der Familie {familyName}",
@@ -50,14 +52,38 @@
     "features": {
       "title": "Was dich erwartet",
       "subtitle": "Alles, was die Familiengeschichte lebendig hält und wachsen lässt.",
-      "tree": { "title": "Interaktiver Stammbaum", "desc": "Blättere durch Generationen nach oben und unten, erweitere Zweige und zentriere die Ansicht auf jede Person." },
-      "galleries": { "title": "Fotogalerien", "desc": "Alben für jede Person und jedes Paar, Gesichtsmarkierung auf Fotos, Hochzeitsbilder." },
-      "timeline": { "title": "Lebenszeitleiste", "desc": "Geburten, Hochzeiten, Orte, Beruf und wichtige Ereignisse: die ganze Geschichte an einem Ort." },
-      "profiles": { "title": "Ausführliche Profile", "desc": "Biografien, Geburtsnamen, Links, Dokumente und Erinnerungen an Angehörige." },
-      "chat": { "title": "Chat und Erinnerungen", "desc": "Unterhaltet euch, kommentiert Fotos und haltet Familiengeschichten gemeinsam fest." },
-      "reminders": { "title": "Erinnerungen", "desc": "Geburtstage, Namenstage und Hochzeitstage. Verpasse nie ein wichtiges Datum." },
-      "map": { "title": "Familienkarte", "desc": "Sieh, woher deine Vorfahren stammen und wie die Familie über Generationen gewandert ist." },
-      "collaborate": { "title": "Gemeinsam gestalten", "desc": "Jeder trägt etwas bei: Fotos, Daten, Geschichten. Der Stammbaum wächst mit der ganzen Familie." }
+      "tree": {
+        "title": "Interaktiver Stammbaum",
+        "desc": "Blättere durch Generationen nach oben und unten, erweitere Zweige und zentriere die Ansicht auf jede Person."
+      },
+      "galleries": {
+        "title": "Fotogalerien",
+        "desc": "Alben für jede Person und jedes Paar, Gesichtsmarkierung auf Fotos, Hochzeitsbilder."
+      },
+      "timeline": {
+        "title": "Lebenszeitleiste",
+        "desc": "Geburten, Hochzeiten, Orte, Beruf und wichtige Ereignisse: die ganze Geschichte an einem Ort."
+      },
+      "profiles": {
+        "title": "Ausführliche Profile",
+        "desc": "Biografien, Geburtsnamen, Links, Dokumente und Erinnerungen an Angehörige."
+      },
+      "chat": {
+        "title": "Chat und Erinnerungen",
+        "desc": "Unterhaltet euch, kommentiert Fotos und haltet Familiengeschichten gemeinsam fest."
+      },
+      "reminders": {
+        "title": "Erinnerungen",
+        "desc": "Geburtstage, Namenstage und Hochzeitstage. Verpasse nie ein wichtiges Datum."
+      },
+      "map": {
+        "title": "Familienkarte",
+        "desc": "Sieh, woher deine Vorfahren stammen und wie die Familie über Generationen gewandert ist."
+      },
+      "collaborate": {
+        "title": "Gemeinsam gestalten",
+        "desc": "Jeder trägt etwas bei: Fotos, Daten, Geschichten. Der Stammbaum wächst mit der ganzen Familie."
+      }
     },
     "surnames": {
       "title": "Nachnamen in der Familie",
@@ -138,7 +164,7 @@
     "displayPanel": "Panel",
     "displayModal": "Fenster",
     "displayModeLabel": "Person öffnen als",
-    "accounts": "Konten",
+    "accounts": "Verwaltung",
     "settings": "Einstellungen",
     "logout": "Abmelden",
     "loading": "Stammbaum wird geladen…",
@@ -155,7 +181,9 @@
     },
     "toastAddParentFather": "Vater hinzufügen für „{name}”: Bearbeitung in Phase 2.",
     "toastAddParentMother": "Mutter hinzufügen für „{name}”: Bearbeitung in Phase 2.",
-    "toastAddRelative": "{label} (für „{name}”): Bearbeitung in Phase 2."
+    "toastAddRelative": "{label} (für „{name}”): Bearbeitung in Phase 2.",
+    "sources": "Quellen",
+    "map": "Karte"
   },
   "admin": {
     "title": "Konten",
@@ -187,7 +215,47 @@
     "delete": "Löschen",
     "deleteConfirm": "Konto {name} löschen?",
     "successDelete": "Konto gelöscht.",
-    "errorDelete": "Konto konnte nicht gelöscht werden."
+    "errorDelete": "Konto konnte nicht gelöscht werden.",
+    "accounts": {
+      "newAccount": "Neues Konto",
+      "newTitle": "Neues Konto",
+      "newIntro": "Die Person erhält eine E-Mail mit einem Link zum Festlegen des Passworts. Danach kann sie den Stammbaum sofort öffnen.",
+      "email": "E-Mail",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "role": "Rolle",
+      "roleAdmin": "Admin",
+      "roleAdminHint": "Bearbeitet den Stammbaum und verwaltet Konten.",
+      "roleMember": "Bearbeiter",
+      "roleMemberHint": "Sieht und bearbeitet den Stammbaum.",
+      "roleViewer": "Nur lesen",
+      "roleViewerHint": "Sieht den Stammbaum, ohne Bearbeitung.",
+      "mailLocale": "Sprache der Einladung",
+      "locale_pl": "Polnisch",
+      "locale_en": "Englisch",
+      "locale_de": "Deutsch",
+      "person": "Person im Stammbaum (optional)",
+      "personHint": "Die Verknüpfung zentriert den Stammbaum auf diese Person und ermöglicht Nachrichten im Chat. Das geht auch später.",
+      "personClear": "Ändern",
+      "personTaken": "Diese Person hat bereits ein Konto: {email}",
+      "sending": "Wird gesendet…",
+      "createAndInvite": "Erstellen und Einladung senden",
+      "successCreate": "Konto erstellt, Einladung an {email} gesendet.",
+      "errorCreate": "Das Konto konnte nicht erstellt werden.",
+      "errorDuplicate": "Ein Konto mit dieser E-Mail-Adresse existiert bereits.",
+      "errorPerson": "Die Person konnte nicht geladen werden.",
+      "grantAdminConfirm": "{name} zum Admin machen?",
+      "revokeAdminConfirm": "{name} die Admin-Rolle entziehen?",
+      "changeRole": "Rolle ändern",
+      "successRole": "{name}: Rolle auf „{role}“ geändert.",
+      "errorRole": "Die Rolle konnte nicht geändert werden.",
+      "resendInvite": "Einladung erneut senden",
+      "successResend": "Einladung erneut an {email} gesendet.",
+      "errorResend": "Die Einladung konnte nicht gesendet werden.",
+      "invitedOn": "Einladung am {date} gesendet, Passwort noch nicht festgelegt.",
+      "noPassword": "Passwort noch nicht festgelegt.",
+      "ownRoleLocked": "Du kannst deine eigene Rolle nicht ändern."
+    }
   },
   "settings": {
     "title": "Kontoeinstellungen",
@@ -217,7 +285,13 @@
     },
     "edit": "Bearbeiten",
     "done": "Fertig",
-    "tabs": { "data": "Daten", "contact": "Kontakt", "timeline": "Zeitleiste", "gallery": "Galerie" },
+    "tabs": {
+      "data": "Daten",
+      "contact": "Kontakt",
+      "timeline": "Zeitleiste",
+      "gallery": "Galerie",
+      "sources": "Quellen"
+    },
     "sectionAbout": "Über die Person",
     "sectionExperience": "Werdegang",
     "experienceCurrent": "{from} – heute",
@@ -230,7 +304,23 @@
     "timelineSpouse": "mit",
     "center": "⌖ Im Stammbaum zentrieren",
     "changeAvatar": "Avatar ändern",
-    "docAvatar": "Urkundenscan / Galeriefoto, zum Öffnen klicken"
+    "docAvatar": "Urkundenscan / Galeriefoto, zum Öffnen klicken",
+    "history": "Änderungsverlauf",
+    "actions": {
+      "more": "Mehr",
+      "merge": "Mit anderer Person zusammenführen (Duplikat)…",
+      "unlinkParent": "Elternteil trennen: {name}",
+      "unlink": "Trennen",
+      "unlinkTitle": "Elternteil trennen?",
+      "unlinkMessage": "{parent} ist dann kein Elternteil von {child} mehr. Beide Personen bleiben im Stammbaum.",
+      "unlinked": "Elternteil getrennt.",
+      "trash": "In den Papierkorb",
+      "trashTitle": "{name} in den Papierkorb verschieben?",
+      "trashMessage": "Die Person und ihre Verbindungen verschwinden aus dem Stammbaum. Ein Administrator kann sie im Änderungsverlauf wiederherstellen.",
+      "trashed": "Person in den Papierkorb verschoben.",
+      "error": "Änderung konnte nicht gespeichert werden."
+    },
+    "errorLoad": "Person konnte nicht geladen werden."
   },
   "editForm": {
     "firstName": "Vorname",
@@ -400,7 +490,26 @@
     "partner": "Partner/in hinzufügen",
     "son": "Sohn hinzufügen",
     "daughter": "Tochter hinzufügen",
-    "exists": "schon vorhanden"
+    "exists": "schon vorhanden",
+    "modeNew": "Neue Person",
+    "modeExisting": "Person aus dem Stammbaum",
+    "given": "Vorname",
+    "surname": "Nachname (Geburtsname)",
+    "sex": "Geschlecht",
+    "sexM": "Männlich",
+    "sexF": "Weiblich",
+    "sexU": "Unbekannt",
+    "birthDate": "Geburtsdatum",
+    "birthPlace": "Geburtsort",
+    "deceased": "Verstorben",
+    "deathDate": "Sterbedatum",
+    "deathPlace": "Sterbeort",
+    "searchExisting": "Im Stammbaum suchen…",
+    "change": "Ändern",
+    "otherParent": "Anderer Elternteil",
+    "otherParentUnknown": "Unbekannt / nicht im Stammbaum",
+    "save": "Hinzufügen",
+    "errorSave": "Person konnte nicht hinzugefügt werden."
   },
   "chat": {
     "title": "Nachrichten",
@@ -437,7 +546,9 @@
     "photo": "Foto",
     "notContactable": "Du kannst dieser Person nicht schreiben.",
     "createError": "Etwas ist schiefgelaufen. Versuche es erneut.",
-    "time": { "now": "jetzt" },
+    "time": {
+      "now": "jetzt"
+    },
     "system": {
       "groupCreated": "Gruppe erstellt",
       "groupRenamed": "Gruppe umbenannt",
@@ -446,5 +557,225 @@
       "memberLeft": "Jemand hat die Gruppe verlassen",
       "generic": "Unterhaltung aktualisiert"
     }
+  },
+  "adminNav": {
+    "users": "Konten",
+    "history": "Änderungsverlauf",
+    "duplicates": "Duplikate"
+  },
+  "history": {
+    "title": "Änderungsverlauf",
+    "intro": "Jede Änderung am Stammbaum: wer, wann und was. Eine einzelne Änderung lässt sich rückgängig machen, oder der ganze Baum wird auf den Stand vor einer gewählten Änderung zurückgesetzt (auch das lässt sich später rückgängig machen).",
+    "onlyPerson": "Nur: {name}",
+    "clearFilter": "Alle Änderungen zeigen",
+    "empty": "Keine gespeicherten Änderungen.",
+    "database": "Direkte Änderung in der Datenbank",
+    "changeCount": "{n} Änderung | {n} Änderungen",
+    "wasReverted": "rückgängig gemacht",
+    "revert": "Diese Änderung rückgängig machen",
+    "restore": "Stand vor dieser Änderung wiederherstellen",
+    "revertTitle": "Änderung rückgängig machen?",
+    "revertMessage": "Rückgängig gemacht wird: {action}. Das erscheint im Verlauf als neue Änderung.",
+    "restoreTitle": "Stammbaum wiederherstellen?",
+    "restoreMessage": "Diese und alle späteren Änderungen werden rückgängig gemacht (insgesamt {count}). Die Wiederherstellung erscheint als eine Änderung und lässt sich ebenfalls rückgängig machen.",
+    "reverted": "Änderung rückgängig gemacht.",
+    "restored": "Stammbaum wiederhergestellt.",
+    "conflict": "Spätere Änderungen betreffen dieselben Daten. Nutze „Stand vor dieser Änderung wiederherstellen“.",
+    "errorLoad": "Verlauf konnte nicht geladen werden.",
+    "errorRevert": "Änderung konnte nicht rückgängig gemacht werden.",
+    "loadMore": "Ältere Änderungen",
+    "op": {
+      "I": "hinzugefügt",
+      "U": "geändert",
+      "D": "entfernt"
+    },
+    "tables": {
+      "individuals": "Person",
+      "partnerships": "Verbindung",
+      "parent_child": "Elternteil → Kind",
+      "events": "Ereignis",
+      "event_participants": "Ereignisteilnehmer",
+      "media": "Foto",
+      "media_tags": "Markierung auf Foto",
+      "places": "Ort",
+      "sources": "Quelle",
+      "citations": "Zitat"
+    },
+    "actions": {
+      "sql": "Änderung in der Datenbank",
+      "history_revert": "Rückgängig gemacht",
+      "history_restore": "Stammbaum wiederhergestellt",
+      "individuals_update": "Personendaten bearbeitet",
+      "individuals_uploadAvatar": "Neues Profilfoto",
+      "individuals_uploadMedia": "Fotos hinzugefügt",
+      "individuals_reorder": "Fotoreihenfolge",
+      "individuals_addEvent": "Neues Ereignis",
+      "individuals_addMarriage": "Neue Verbindung",
+      "individuals_patchMarriage": "Verbindung bearbeitet",
+      "individuals_deleteMarriage": "Verbindung entfernt",
+      "individuals_marriagePhoto": "Hochzeitsfoto",
+      "individuals_create": "Neue Person",
+      "individuals_addRelative": "Verwandte(r) hinzugefügt",
+      "individuals_remove": "Person in den Papierkorb",
+      "individuals_restore": "Person aus dem Papierkorb",
+      "individuals_merge": "Duplikate zusammengeführt",
+      "individuals_linkParent": "Elternteil hinzugefügt",
+      "individuals_unlinkParent": "Elternteil getrennt",
+      "events_patch": "Ereignis bearbeitet",
+      "events_remove": "Ereignis entfernt",
+      "media_patch": "Foto bearbeitet",
+      "media_putTags": "Markierungen auf Foto",
+      "media_remove": "Foto entfernt",
+      "sources_create": "Neue Quelle",
+      "sources_update": "Quelle bearbeitet",
+      "sources_remove": "Quelle entfernt",
+      "citations_create": "Neues Zitat",
+      "citations_update": "Zitat bearbeitet",
+      "citations_remove": "Zitat entfernt",
+      "citations_import": "Zitate aus GEDCOM importiert",
+      "places_geocode": "Geokodierung der Orte"
+    }
+  },
+  "merge": {
+    "title": "Duplikate zusammenführen",
+    "intro": "Vergleiche beide Datensätze. Danach bleibt einer: Er erhält Namen, Ereignisse, Eltern, Verbindungen, Kinder und Fotos beider, der andere kommt in den Papierkorb.",
+    "pickOther": "Anderen Datensatz derselben Person suchen…",
+    "name": "Name",
+    "birth": "Geburt",
+    "death": "Tod",
+    "father": "Vater",
+    "mother": "Mutter",
+    "spouses": "Ehepartner",
+    "children": "Kinder",
+    "events": "Ereignisse",
+    "source": "Herkunft",
+    "addedLater": "später hinzugefügt",
+    "keep": "Bleibender Datensatz",
+    "keepThis": "dieser",
+    "mainName": "Hauptname",
+    "explain": "Andere Namensvarianten bleiben als Alternativen. Gleiche Ereignisse (z. B. zwei Geburtseinträge mit demselben Datum) werden zu einem zusammengefasst, mit dem genaueren Ort. Das Zusammenführen lässt sich im Änderungsverlauf rückgängig machen.",
+    "confirm": "Zusammenführen",
+    "done": "Zusammengeführt.",
+    "errorLoad": "Personen konnten nicht geladen werden.",
+    "errorSave": "Zusammenführen fehlgeschlagen."
+  },
+  "duplicates": {
+    "title": "Mögliche Duplikate",
+    "intro": "Paare von Personen, die wie derselbe doppelt eingetragene Datensatz aussehen: gleicher Vorname und passende Jahre, dazu gleiche Daten, Nachname oder gemeinsamer Ehepartner, Elternteil oder Kind. Links steht der vorgeschlagene bleibende Datensatz.",
+    "empty": "Keine möglichen Duplikate gefunden.",
+    "compare": "Vergleichen und zusammenführen",
+    "notDuplicate": "Kein Duplikat",
+    "dismissed": "Paar ausgeblendet.",
+    "errorLoad": "Liste konnte nicht geladen werden.",
+    "errorDismiss": "Speichern fehlgeschlagen.",
+    "reasons": {
+      "sameBirthDate": "gleiches Geburtsdatum",
+      "sameDeathDate": "gleiches Sterbedatum",
+      "sameBirthYear": "gleiches Geburtsjahr",
+      "sameDeathYear": "gleiches Sterbejahr",
+      "sameSurname": "gemeinsamer Nachname",
+      "sharedSpouse": "gemeinsamer Ehepartner",
+      "sharedParent": "gemeinsamer Elternteil",
+      "sharedChild": "gemeinsames Kind"
+    }
+  },
+  "sources": {
+    "pageTitle": "Quellen",
+    "sectionTitle": "Quellen",
+    "general": "Zur Person (allgemein)",
+    "untitled": "Quelle ohne Titel",
+    "openScan": "Scan öffnen",
+    "more": "Mehr",
+    "less": "Weniger",
+    "target": "Betrifft",
+    "source": "Quelle",
+    "searchSource": "Quelle suchen (Kirchenbuch, Pfarrei, Archiv)…",
+    "createNew": "Neue Quelle",
+    "newSource": "Neue Quelle",
+    "titlePlaceholder": "Titel, z. B. „Taufbuch Chodecz 1890“",
+    "authorPlaceholder": "Autor / Aussteller",
+    "repositoryPlaceholder": "Archiv oder Pfarrei",
+    "callNumberPlaceholder": "Signatur",
+    "urlPlaceholder": "Link zur Quelle",
+    "notePlaceholder": "Notiz",
+    "page": "Akt-Nr. / Seite",
+    "pagePlaceholder": "z. B. Akt 45/1890",
+    "link": "Link (zum Akt, Scan, Eintrag)",
+    "transcription": "Transkription oder Zitat",
+    "scan": "Scan aus der Galerie der Person",
+    "noScan": "keiner",
+    "qualityLabel": "Zuverlässigkeit",
+    "quality": {
+      "q3": "Primärquelle",
+      "q2": "Sekundärquelle",
+      "q1": "fraglich",
+      "q0": "unsicher"
+    },
+    "types": {
+      "parish": "Kirchenbücher",
+      "civil": "Standesamtsregister",
+      "census": "Volkszählung",
+      "military": "Militärunterlagen",
+      "newspaper": "Zeitung / Nachruf",
+      "grave": "Grab / Friedhof",
+      "website": "Website / Online-Stammbaum",
+      "book": "Buch / Publikation",
+      "family": "Familiendokumente und Berichte",
+      "other": "Sonstiges"
+    },
+    "editorIntro": "Woher wir wissen, was im Stammbaum steht: ein Akt, ein Kirchenbucheintrag, ein Nachruf, eine Website. Ein Zitat betrifft die Person oder ein bestimmtes Ereignis (Geburt, Hochzeit, Tod).",
+    "addCitation": "Quelle hinzufügen",
+    "empty": "Keine Quellen für diese Person.",
+    "saved": "Gespeichert.",
+    "removeTitle": "Dieses Zitat entfernen?",
+    "removeSourceTitle": "Quelle entfernen?",
+    "searchPlaceholder": "Quellen suchen (Titel, Archiv, Signatur, Autor)…",
+    "noSources": "Keine Quellen.",
+    "citationCount": "{n} Zitat | {n} Zitate",
+    "errorLoad": "Quellen konnten nicht geladen werden.",
+    "errorSave": "Speichern fehlgeschlagen."
+  },
+  "map": {
+    "title": "Familienkarte",
+    "back": "Zurück zum Stammbaum",
+    "loading": "Karte wird geladen…",
+    "errorLoad": "Die Kartendaten konnten nicht geladen werden.",
+    "errorMap": "Die Karte konnte in diesem Browser nicht gestartet werden.",
+    "noData": "Noch kein Ort hat Koordinaten. Ein Administrator muss die Geokodierung der Orte ausführen.",
+    "searchPlaceholder": "Person oder Nachname…",
+    "matching": "Treffer: {n}",
+    "filters": "Filter",
+    "filtersOffForRoute": "Solange eine Route angezeigt wird, sind alle Ereignisse dieser Person sichtbar; die Filter gelten wieder, sobald du sie schließt.",
+    "groups": {
+      "birth": "Geburten und Taufen",
+      "marriage": "Hochzeiten",
+      "residence": "Wohnorte",
+      "migration": "Migration",
+      "death": "Todesfälle",
+      "burial": "Bestattungen",
+      "other": "Sonstiges"
+    },
+    "undated": "Ereignisse ohne Datum anzeigen (bei vollem Jahresbereich)",
+    "approx": "Ungefähre Orte anzeigen (nur Region oder Land bekannt)",
+    "reset": "Filter zurücksetzen",
+    "years": "Jahre",
+    "yearFrom": "Ab Jahr",
+    "yearTo": "Bis Jahr",
+    "play": "Zeitlich abspielen",
+    "pause": "Anhalten",
+    "shown": "Auf der Karte: {n}",
+    "noCoords": "ohne Koordinaten: {n}",
+    "route": "Lebensweg",
+    "clearPerson": "Route schließen",
+    "showRoute": "Route",
+    "noRoute": "Diese Person hat keine Ereignisse mit einem Ort auf der Karte.",
+    "eventsCount": "{n} Ereignis | {n} Ereignisse",
+    "precision": {
+      "region": "ungefähre Lage (Region)",
+      "country": "ungefähre Lage (Land)"
+    },
+    "approxBurial": "Friedhof ohne Koordinaten, am Sterbeort angezeigt",
+    "more": "…und {n} weitere. Grenze die Filter ein, um den Rest zu sehen.",
+    "close": "Schließen"
   }
 }

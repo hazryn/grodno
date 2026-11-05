@@ -1,6 +1,17 @@
 import type {
   Bundle,
   BundlePayload,
+  ChangesetDetailDto,
+  ChangesetDto,
+  CitationDto,
+  CitationInput,
+  SourceDto,
+  SourceInput,
+  CreatePersonInput,
+  CreatePersonResult,
+  DuplicatePairDto,
+  LinkRelativeInput,
+  MergeResultDto,
   ChatAttachmentDto,
   ChatContact,
   ChatMessageDto,
@@ -132,6 +143,44 @@ export function useApi() {
       send<AdminUser>(`/admin/users/${userId}/individual`, 'PATCH', { individualId }),
 
     adminDeleteUser: (userId: string) => send<void>(`/admin/users/${userId}`, 'DELETE'),
+
+    /* ------------------------------- osoby i relacje ------------------------------- */
+
+    createPerson: (input: CreatePersonInput) => send<CreatePersonResult>('/individuals', 'POST', input),
+    addRelative: (id: string, input: LinkRelativeInput) => send<void>(`/individuals/${id}/relatives`, 'POST', input),
+    unlinkParent: (id: string, parentId: string) => send<void>(`/individuals/${id}/parents/${parentId}`, 'DELETE'),
+    removePerson: (id: string) => send<void>(`/individuals/${id}`, 'DELETE'),
+    mergePeople: (keepId: string, otherId: string, primaryNameFrom: 'keep' | 'other' = 'keep') =>
+      send<MergeResultDto>(`/individuals/${keepId}/merge`, 'POST', { otherId, primaryNameFrom }),
+    duplicates: (treeId: string) => get<DuplicatePairDto[]>(`/duplicates?treeId=${treeId}`),
+    dismissDuplicate: (treeId: string, aId: string, bId: string) =>
+      send<void>('/duplicates/dismiss', 'POST', { treeId, aId, bId }),
+
+    /* ------------------------------- źródła i cytowania ------------------------------- */
+
+    sources: (treeId: string, search = '') =>
+      get<SourceDto[]>(`/sources?treeId=${treeId}${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+    source: (id: string) => get<SourceDto & { citations: CitationDto[] }>(`/sources/${id}`),
+    createSource: (input: SourceInput) => send<SourceDto>('/sources', 'POST', input),
+    updateSource: (id: string, input: SourceInput) => send<SourceDto>(`/sources/${id}`, 'PATCH', input),
+    removeSource: (id: string) => send<void>(`/sources/${id}`, 'DELETE'),
+    citations: (individualId: string) => get<CitationDto[]>(`/citations?individualId=${individualId}`),
+    createCitation: (input: CitationInput) => send<CitationDto>('/citations', 'POST', input),
+    updateCitation: (id: string, input: CitationInput) => send<CitationDto>(`/citations/${id}`, 'PATCH', input),
+    removeCitation: (id: string) => send<void>(`/citations/${id}`, 'DELETE'),
+
+    /* ------------------------------- historia zmian ------------------------------- */
+
+    history: (treeId: string, opts: { personId?: string; before?: string; limit?: number } = {}) => {
+      const q = new URLSearchParams({ treeId });
+      if (opts.personId) q.set('personId', opts.personId);
+      if (opts.before) q.set('before', opts.before);
+      if (opts.limit) q.set('limit', String(opts.limit));
+      return get<ChangesetDto[]>(`/history?${q.toString()}`);
+    },
+    historyDetail: (id: string) => get<ChangesetDetailDto>(`/history/${id}`),
+    historyRevert: (id: string) => send<void>(`/history/${id}/revert`, 'POST'),
+    historyRestoreBefore: (id: string) => send<void>(`/history/${id}/restore-before`, 'POST'),
 
     /* ----------------------------------- zapis ----------------------------------- */
 

@@ -7,13 +7,17 @@ import {
   Patch,
   Put,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { GedcomDateValue, MediaDto, MediaTagDto } from '@rodno/shared';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ReadOnlyGuard } from '../auth/read-only.guard';
+import { ChangesetInterceptor } from '../history/changeset.interceptor';
 import { IndividualsService } from './individuals.service';
 
 /** Operacje na pojedynczym obiekcie medialnym (opis, data, oznaczenia, usuwanie). */
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, ReadOnlyGuard)
+@UseInterceptors(ChangesetInterceptor)
 @Controller('media')
 export class MediaController {
   constructor(private readonly service: IndividualsService) {}

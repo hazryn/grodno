@@ -2,6 +2,10 @@ import 'reflect-metadata';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { patchRepositoriesForTransactions } from './history/tx-context';
+
+// Repozytoria TypeORM mają korzystać z transakcji żądania (historia zmian), więc łatkę nakładamy przed utworzeniem aplikacji.
+patchRepositoriesForTransactions();
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);

@@ -1,24 +1,35 @@
 <script setup lang="ts">
-import type { AdminUser, TreeSummary } from '~/composables/useApi';
+import type { UserRole } from '@rodno/shared';
+import type { TreeSummary } from '~/composables/useApi';
+import {
+  ACCOUNT_ROLES,
+  accountRole,
+  useAccountsApi,
+  type AdminAccount,
+} from '~/composables/useAccountsApi';
 
 definePageMeta({ middleware: 'auth' });
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const api = useApi();
+const accountsApi = useAccountsApi();
 const config = useRuntimeConfig();
 const { success, error } = useToast();
 const { ask } = useConfirm();
 const { user: me } = useAuth();
 const chat = useChat();
 
-const users = ref<AdminUser[]>([]);
+const users = ref<AdminAccount[]>([]);
 const tree = ref<TreeSummary | null>(null);
 const loading = ref(true);
 const changingFor = ref<string | null>(null);
 const filter = ref<'all' | 'pending' | 'active'>('all');
+const creating = ref(false);
+const roleBusy = ref<string | null>(null);
+const resending = ref<string | null>(null);
 
-const STATUS: Record<AdminUser['status'], { label: string; cls: string }> = {
+const STATUS: Record<AdminAccount['status'], { label: string; cls: string }> = {
   active: { label: 'admin.statusActive', cls: 'bg-emerald-100 text-emerald-700' },
   pending: { label: 'admin.statusPending', cls: 'bg-amber-100 text-amber-700' },
   invited: { label: 'admin.statusInvited', cls: 'bg-slate-100 text-slate-500' },
@@ -44,7 +55,7 @@ async function load() {
   loading.value = true;
   try {
     [users.value, tree.value] = await Promise.all([
-      api.adminUsers(),
+      accountsApi.list(),
       api.tree(config.public.treeName as string),
     ]);
   } catch {
@@ -57,9 +68,8 @@ onMounted(load);
 
 async function reassign(userId: string, individualId: string) {
   try {
-    const updated = await api.adminAssignIndividual(userId, individualId);
-    const i = users.value.findIndex((u) => u.id === userId);
-    if (i >= 0) users.value[i] = updated;
+    const updated = (await api.adminAssignIndividual(userId, individualId)) as AdminAccount;
+    replace(updated);
     changingFor.value = null;
     success(t('admin.successAssign'));
   } catch {
@@ -67,20 +77,74 @@ async function reassign(userId: string, individualId: string) {
   }
 }
 
-function accountName(u: AdminUser): string {
+function replace(updated: AdminAccount) {
+  const i = users.value.findIndex((u) => u.id === updated.id);
+  if (i >= 0) users.value[i] = updated;
+}
+
+function onCreated(account: AdminAccount) {
+  users.value = [account, ...users.value];
+  creating.value = false;
+}
+
+async function changeRole(u: AdminAccount, event: Event) {
+  const select = event.target as HTMLSelectElement;
+  const role = select.value as UserRole;
+  // Nadanie albo odebranie roli admina to zmiana uprawnień do kont, więc pytamy o potwierdzenie.
+  if (role === 'admin' || u.role === 'admin') {
+    const ok = await ask({
+      title: t(role === 'admin' ? 'admin.accounts.grantAdminConfirm' : 'admin.accounts.revokeAdminConfirm', { name: accountName(u) }),
+      message: t(accountRole(role).hint),
+      confirmLabel: t('admin.accounts.changeRole'),
+      danger: u.role === 'admin',
+    });
+    if (!ok) {
+      select.value = u.role;
+      return;
+    }
+  }
+  roleBusy.value = u.id;
+  try {
+    replace(await accountsApi.changeRole(u.id, role));
+    success(t('admin.accounts.successRole', { name: accountName(u), role: t(accountRole(role).label) }));
+  } catch {
+    select.value = u.role;
+    error(t('admin.accounts.errorRole'));
+  } finally {
+    roleBusy.value = null;
+  }
+}
+
+async function resendInvite(u: AdminAccount) {
+  resending.value = u.id;
+  try {
+    replace(await accountsApi.resendInvite(u.id));
+    success(t('admin.accounts.successResend', { email: u.email }));
+  } catch {
+    error(t('admin.accounts.errorResend'));
+  } finally {
+    resending.value = null;
+  }
+}
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function accountName(u: AdminAccount): string {
   return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.displayName;
 }
-function canMessage(u: AdminUser): boolean {
+function canMessage(u: AdminAccount): boolean {
   return !!me.value?.individualId && u.isActive && !!u.person?.isLiving && u.id !== me.value?.id;
 }
-async function message(u: AdminUser) {
+async function message(u: AdminAccount) {
   try {
     await chat.openDirect(u.id);
   } catch {
     error(t('chat.notContactable'));
   }
 }
-async function remove(u: AdminUser) {
+async function remove(u: AdminAccount) {
   const ok = await ask({
     title: t('admin.deleteConfirm', { name: accountName(u) }),
     message: u.email,
@@ -100,33 +164,30 @@ async function remove(u: AdminUser) {
 
 <template>
   <div class="min-h-screen bg-slate-50">
-    <header class="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-3 shadow-sm">
-      <div class="flex items-baseline gap-3">
-        <span class="text-lg font-bold tracking-tight text-amber-500">{{ config.public.appTitle }}</span>
-        <span class="text-sm text-slate-400">{{ $t('admin.title') }}</span>
-      </div>
-      <NuxtLink
-        :to="localePath('/tree')"
-        class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50"
-      >
-        {{ $t('admin.back') }}
-      </NuxtLink>
-    </header>
+    <AdminHeader />
 
     <main class="mx-auto max-w-3xl px-6 py-8">
       <div v-if="loading" class="py-16 text-center text-slate-400">{{ $t('admin.loading') }}</div>
 
       <template v-else>
-        <!-- filtry -->
-        <div class="mb-4 flex w-fit gap-1 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+        <!-- filtry + nowe konto -->
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex w-fit gap-1 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-medium">
+            <button
+              v-for="f in FILTERS"
+              :key="f.key"
+              class="rounded-md px-3 py-1.5 transition"
+              :class="filter === f.key ? 'bg-amber-100 text-amber-700' : 'text-slate-500 hover:bg-slate-50'"
+              @click="filter = f.key"
+            >
+              {{ t(f.label) }} <span class="text-slate-400">({{ counts[f.key] }})</span>
+            </button>
+          </div>
           <button
-            v-for="f in FILTERS"
-            :key="f.key"
-            class="rounded-md px-3 py-1.5 transition"
-            :class="filter === f.key ? 'bg-amber-100 text-amber-700' : 'text-slate-500 hover:bg-slate-50'"
-            @click="filter = f.key"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600"
+            @click="creating = true"
           >
-            {{ t(f.label) }} <span class="text-slate-400">({{ counts[f.key] }})</span>
+            <span aria-hidden="true">+</span> {{ $t('admin.accounts.newAccount') }}
           </button>
         </div>
 
@@ -157,8 +218,8 @@ async function remove(u: AdminUser) {
                   <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" :class="STATUS[u.status].cls">
                     {{ t(STATUS[u.status].label) }}
                   </span>
-                  <span v-if="u.role === 'admin'" class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-medium text-sky-700">
-                    {{ $t('admin.roleAdmin') }}
+                  <span class="rounded-full px-2 py-0.5 text-[11px] font-medium" :class="accountRole(u.role).cls">
+                    {{ t(accountRole(u.role).label) }}
                   </span>
                   <span v-if="u.id === me?.id" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
                     {{ $t('admin.you') }}
@@ -166,6 +227,9 @@ async function remove(u: AdminUser) {
                 </div>
                 <div class="mt-0.5 truncate text-xs text-slate-500">
                   {{ $t('admin.account') }}: {{ accountName(u) }} · <span class="text-slate-400">{{ u.email }}</span>
+                </div>
+                <div v-if="!u.hasPassword" class="mt-0.5 text-xs text-slate-400">
+                  {{ u.invitedAt ? $t('admin.accounts.invitedOn', { date: formatDate(u.invitedAt) }) : $t('admin.accounts.noPassword') }}
                 </div>
 
                 <div class="mt-2.5 flex flex-wrap items-center gap-2">
@@ -198,6 +262,26 @@ async function remove(u: AdminUser) {
                     {{ $t('admin.cancel') }}
                   </button>
                   <button
+                    v-if="!u.hasPassword"
+                    :disabled="resending === u.id"
+                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+                    @click="resendInvite(u)"
+                  >
+                    ↻ {{ resending === u.id ? $t('admin.accounts.sending') : $t('admin.accounts.resendInvite') }}
+                  </button>
+                  <label class="inline-flex items-center text-xs text-slate-500">
+                    <span class="sr-only">{{ $t('admin.accounts.role') }}</span>
+                    <select
+                      :value="u.role"
+                      :disabled="u.id === me?.id || roleBusy === u.id"
+                      :title="u.id === me?.id ? $t('admin.accounts.ownRoleLocked') : ''"
+                      class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      @change="changeRole(u, $event)"
+                    >
+                      <option v-for="r in ACCOUNT_ROLES" :key="r.value" :value="r.value">{{ t(r.label) }}</option>
+                    </select>
+                  </label>
+                  <button
                     v-if="u.id !== me?.id"
                     class="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50"
                     @click="remove(u)"
@@ -220,5 +304,13 @@ async function remove(u: AdminUser) {
         </ul>
       </template>
     </main>
+
+    <AdminNewAccountModal
+      :open="creating"
+      :tree-id="tree?.id ?? null"
+      :accounts="users"
+      @close="creating = false"
+      @created="onCreated"
+    />
   </div>
 </template>

@@ -39,7 +39,7 @@ class ForgotDto {
 export class AccessController {
   constructor(private readonly access: AccessService) {}
 
-  /** Prośba o dostęp — wysyła link weryfikacyjny (zawsze 200, bez ujawniania istnienia konta). */
+  /** Prośba o dostęp - wysyła link weryfikacyjny (zawsze 200, bez ujawniania istnienia konta). */
   @Post('request')
   @HttpCode(200)
   request(@Body() dto: RequestAccessDto): Promise<{ ok: true }> {

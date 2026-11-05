@@ -19,9 +19,9 @@ export function mailTreeLabel(locale: MailLocale, family: string, appName: strin
     if (locale === 'de') return `dem Stammbaum der Familie ${family}`;
     return `drzewo rodziny ${family}`;
   }
-  if (locale === 'en') return `${appName} — family tree`;
+  if (locale === 'en') return `${appName} - family tree`;
   if (locale === 'de') return `dem Familienstammbaum (${appName})`;
-  return `${appName} — drzewo rodzinne`;
+  return `${appName} - drzewo rodzinne`;
 }
 
 export const mailFallbackHint: Record<MailLocale, string> = {
@@ -50,6 +50,30 @@ export function verifyCopy(locale: MailLocale, tree: string): MailCopy {
     title: 'Potwierdź swój adres e-mail',
     body: `<p>Poproszono o dostęp do <strong>${tree}</strong> dla tego adresu.</p><p>Kliknij poniżej, aby potwierdzić e-mail i ustawić hasło.</p>`,
     cta: 'Potwierdź i ustaw hasło',
+  };
+}
+
+/** Zaproszenie od admina: konto już istnieje, osoba tylko ustawia hasło (link ważny `days` dni). */
+export function inviteCopy(locale: MailLocale, tree: string, days: number): MailCopy {
+  if (locale === 'en')
+    return {
+      subject: `You're invited to ${tree}`,
+      title: 'An account is waiting for you',
+      body: `<p>An administrator created an account for you in <strong>${tree}</strong>.</p><p>Click below to set your password and open the tree. The link is valid for ${days} ${days === 1 ? 'day' : 'days'}.</p>`,
+      cta: 'Set your password',
+    };
+  if (locale === 'de')
+    return {
+      subject: `Einladung zu ${tree}`,
+      title: 'Ein Konto wartet auf dich',
+      body: `<p>Ein Administrator hat für dich ein Konto in <strong>${tree}</strong> angelegt.</p><p>Klicke unten, um dein Passwort festzulegen und den Stammbaum zu öffnen. Der Link ist ${days} ${days === 1 ? 'Tag' : 'Tage'} gültig.</p>`,
+      cta: 'Passwort festlegen',
+    };
+  return {
+    subject: `Zaproszenie: ${tree}`,
+    title: 'Masz zaproszenie',
+    body: `<p>Czeka na Ciebie <strong>${tree}</strong>: administrator założył Ci konto.</p><p>Kliknij poniżej, aby ustawić hasło i wejść do drzewa. Link jest ważny przez ${days} ${days === 1 ? 'dzień' : 'dni'}.</p>`,
+    cta: 'Ustaw hasło',
   };
 }
 
@@ -130,20 +154,20 @@ export function unreadDigestCopy(locale: MailLocale, tree: string, count: number
 export function resetCopy(locale: MailLocale, tree: string): MailCopy {
   if (locale === 'en')
     return {
-      subject: `Password reset — ${tree}`,
+      subject: `Password reset - ${tree}`,
       title: 'Password reset',
       body: `<p>We received a request to change the password for <strong>${tree}</strong>.</p><p>If this wasn't you, ignore this message.</p>`,
       cta: 'Set a new password',
     };
   if (locale === 'de')
     return {
-      subject: `Passwort zurücksetzen — ${tree}`,
+      subject: `Passwort zurücksetzen - ${tree}`,
       title: 'Passwort zurücksetzen',
       body: `<p>Wir haben eine Anfrage zur Änderung des Passworts für <strong>${tree}</strong> erhalten.</p><p>Falls du das nicht warst, ignoriere diese Nachricht.</p>`,
       cta: 'Neues Passwort festlegen',
     };
   return {
-    subject: `Reset hasła — ${tree}`,
+    subject: `Reset hasła - ${tree}`,
     title: 'Reset hasła',
     body: `<p>Otrzymaliśmy prośbę o zmianę hasła do <strong>${tree}</strong>.</p><p>Jeśli to nie Ty, zignoruj tę wiadomość.</p>`,
     cta: 'Ustaw nowe hasło',

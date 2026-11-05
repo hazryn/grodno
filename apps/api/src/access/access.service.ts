@@ -1,9 +1,15 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { createHash, randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
-import { formatPersonName, normalizeLocale, type Locale, type Sex } from '@rodno/shared';
+import { formatPersonName, type Locale, type Sex, type UserRole } from '@rodno/shared';
 import { Individual, User } from '../database/entities';
 import type { UserTokenType } from '../database/entities/user.entity';
 import { AuthService, type LoginResult } from '../auth/auth.service';
@@ -30,7 +36,7 @@ export interface AdminUserPersonDto {
   treeId: string;
 }
 
-/** Konto w panelu admina — zaproszone i aktywne (łącznie z powiązaną osobą). */
+/** Konto w panelu admina - zaproszone i aktywne (łącznie z powiązaną osobą). */
 export interface AdminUserDto {
   id: string;
   email: string;
@@ -42,10 +48,24 @@ export interface AdminUserDto {
   isActive: boolean;
   emailVerified: boolean;
   createdAt: Date;
-  /** 'active' — ma dostęp; 'pending' — potwierdził mail, czeka na przypisanie; 'invited' — jeszcze nie potwierdził. */
+  /** 'active' - ma dostęp; 'pending' - potwierdził mail, czeka na przypisanie; 'invited' - jeszcze nie potwierdził. */
   status: 'active' | 'pending' | 'invited';
   individualId: string | null;
   person: AdminUserPersonDto | null;
+  /** Ostatnie zaproszenie wysłane przez admina (null = konto z prośby o dostęp albo sprzed zaproszeń). */
+  invitedAt: Date | null;
+  /** Czy osoba ustawiła już hasło (bez hasła można ponowić zaproszenie). */
+  hasPassword: boolean;
+}
+
+/** Dane nowego konta zakładanego przez admina. */
+export interface CreateAccountInput {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  individualId?: string | null;
+  locale: string;
 }
 
 export type ConfirmResult =
@@ -93,7 +113,7 @@ export class AccessService {
       return { ok: true };
     }
 
-    // Nowe konto „pending" — hasło ustawi przy potwierdzeniu.
+    // Nowe konto „pending" - hasło ustawi przy potwierdzeniu.
     const user = await this.users.create({
       email: normalized,
       passwordHash: null,
@@ -123,7 +143,8 @@ export class AccessService {
       if (match) user.individualId = match.id;
     }
 
-    if (user.individualId) {
+    // Konto z zaproszenia admina ma dostęp przyznany z góry, nawet bez powiązanej osoby.
+    if (user.individualId || user.invitedAt) {
       user.isActive = true;
       const saved = await this.users.save(user);
       return { status: 'approved', ...this.auth.issue(saved) };
@@ -154,6 +175,8 @@ export class AccessService {
     const user = await this.consumeToken(token, 'reset');
     user.passwordHash = await bcrypt.hash(password, 10);
     user.emailVerified = true;
+    // Zaproszony, który zamiast linku z zaproszenia użył „nie pamiętam hasła”: dostęp i tak jest przyznany.
+    if (!user.isActive && user.invitedAt) user.isActive = true;
     const saved = await this.users.save(user);
     return saved.isActive
       ? { status: 'approved', ...this.auth.issue(saved) }
@@ -174,7 +197,7 @@ export class AccessService {
     }));
   }
 
-  /** Wszystkie konta (zaproszone + aktywne) z powiązaną osobą — panel admina. */
+  /** Wszystkie konta (zaproszone + aktywne) z powiązaną osobą - panel admina. */
   async listAllUsers(locale: Locale = 'pl'): Promise<AdminUserDto[]> {
     const users = await this.users.listAll();
     const indiIds = [
@@ -207,6 +230,8 @@ export class AccessService {
       createdAt: u.createdAt,
       status,
       individualId: u.individualId,
+      invitedAt: u.invitedAt,
+      hasPassword: !!u.passwordHash,
       person: indi
         ? {
             id: indi.id,
@@ -220,10 +245,7 @@ export class AccessService {
     };
   }
 
-  /**
-   * Przypisanie/zmiana osoby powiązanej z kontem. Pierwsza aktywacja (konto było nieaktywne)
-   * wysyła mail „możesz się zalogować"; sama zmiana osoby na aktywnym koncie — bez maila.
-   */
+  /** Przypisanie/zmiana osoby powiązanej z kontem. Pierwsza aktywacja (konto było nieaktywne, hasło już ustawione) wysyła mail „możesz się zalogować"; sama zmiana osoby na aktywnym koncie jest bez maila. Konto bez hasła dostaje tylko powiązanie, a aktywuje się przy ustawieniu hasła z linku. */
   async assignIndividual(
     userId: string,
     individualId: string,
@@ -234,12 +256,73 @@ export class AccessService {
     const individual = await this.individuals.findOne({ where: { id: individualId } });
     if (!individual) throw new NotFoundException('Osoba nie istnieje');
 
-    const wasInactive = !user.isActive;
     user.individualId = individual.id;
+    if (!user.passwordHash) {
+      const saved = await this.users.save(user);
+      return this.toAdminUserDto(saved, new Map([[individual.id, individual]]), locale);
+    }
+    const wasInactive = !user.isActive;
     user.isActive = true;
     const saved = await this.users.save(user);
     if (wasInactive) await this.mail.sendApproved(saved.email, saved.locale);
     return this.toAdminUserDto(saved, new Map([[individual.id, individual]]), locale);
+  }
+
+  /** Nowe konto zakładane przez admina: bez hasła, z rolą i opcjonalną osobą; osoba dostaje mail z linkiem do ustawienia hasła. */
+  async createAccount(input: CreateAccountInput, locale: Locale = 'pl'): Promise<AdminUserDto> {
+    const email = this.normalizeEmail(input.email);
+    if (await this.users.findByEmail(email)) {
+      throw new ConflictException('Konto z tym adresem e-mail już istnieje.');
+    }
+    const individual = input.individualId
+      ? await this.individuals.findOne({ where: { id: input.individualId } })
+      : null;
+    if (input.individualId && !individual) throw new NotFoundException('Osoba nie istnieje');
+
+    const user = await this.users.create({
+      email,
+      passwordHash: null,
+      firstName: this.clean(input.firstName),
+      lastName: this.clean(input.lastName),
+      displayName: this.displayName(input.firstName, input.lastName, email),
+      role: input.role,
+      isActive: false,
+      emailVerified: false,
+      locale: input.locale,
+      individualId: individual?.id ?? null,
+      invitedAt: new Date(),
+    });
+    await this.sendInvite(user);
+    return this.toAdminUserDto(user, new Map(individual ? [[individual.id, individual]] : []), locale);
+  }
+
+  /** Ponowne zaproszenie (nowy link, stary przestaje działać). Tylko dla kont bez ustawionego hasła. */
+  async resendInvite(userId: string, locale: Locale = 'pl'): Promise<AdminUserDto> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundException('Konto nie istnieje');
+    if (user.passwordHash) {
+      throw new ConflictException('To konto ma już ustawione hasło.');
+    }
+    user.invitedAt = new Date();
+    await this.sendInvite(user);
+    return this.withPerson(user, locale);
+  }
+
+  /** Zmiana roli. Admin nie może odebrać roli admina samemu sobie (panel zostałby bez dostępu). */
+  async changeRole(
+    userId: string,
+    role: UserRole,
+    requesterId: string,
+    locale: Locale = 'pl',
+  ): Promise<AdminUserDto> {
+    const user = await this.users.findById(userId);
+    if (!user) throw new NotFoundException('Konto nie istnieje');
+    if (userId === requesterId && role !== 'admin') {
+      throw new BadRequestException('Nie można odebrać roli administratora samemu sobie.');
+    }
+    user.role = role;
+    const saved = await this.users.save(user);
+    return this.withPerson(saved, locale);
   }
 
   /** Usunięcie konta (admin). Nie można usunąć własnego. Członkostwa/reakcje/push kaskadują (FK). */
@@ -253,6 +336,20 @@ export class AccessService {
   }
 
   /* --------------------------------- helpers --------------------------------- */
+
+  private async withPerson(user: User, locale: Locale): Promise<AdminUserDto> {
+    const indi = user.individualId
+      ? await this.individuals.findOne({ where: { id: user.individualId } })
+      : null;
+    return this.toAdminUserDto(user, new Map(indi ? [[indi.id, indi]] : []), locale);
+  }
+
+  /** Token weryfikacyjny z dłuższą ważnością (INVITE_TTL_HOURS) + mail z zaproszeniem; link prowadzi na /auth/confirm. */
+  private async sendInvite(user: User): Promise<void> {
+    const hours = this.inviteTtlHours();
+    const token = await this.assignToken(user, 'verify', hours * 3600_000);
+    await this.mail.sendInvite(user.email, token, user.locale, Math.max(1, Math.round(hours / 24)));
+  }
 
   private normalizeEmail(email: string): string {
     return email.trim().toLowerCase();
@@ -268,11 +365,11 @@ export class AccessService {
   }
 
   /** Wygeneruj token, zapisz jego hash na koncie, zwróć surowy (do linku w mailu). */
-  private async assignToken(user: User, type: UserTokenType): Promise<string> {
+  private async assignToken(user: User, type: UserTokenType, ttlMs = this.ttlMs()): Promise<string> {
     const raw = randomBytes(32).toString('hex');
     user.token = this.hash(raw);
     user.tokenType = type;
-    user.tokenExpiresAt = new Date(Date.now() + this.ttlMs());
+    user.tokenExpiresAt = new Date(Date.now() + ttlMs);
     await this.users.save(user);
     return raw;
   }
@@ -296,6 +393,12 @@ export class AccessService {
   private ttlMs(): number {
     const hours = Number.parseInt(process.env.TOKEN_TTL_HOURS ?? '24', 10);
     return (Number.isFinite(hours) ? hours : 24) * 3600_000;
+  }
+
+  /** Zaproszenia żyją dłużej niż linki z prośby o dostęp (domyślnie 7 dni), bo rodzina nie zawsze od razu czyta pocztę. */
+  private inviteTtlHours(): number {
+    const hours = Number.parseInt(process.env.INVITE_TTL_HOURS ?? '168', 10);
+    return Number.isFinite(hours) && hours > 0 ? hours : 168;
   }
 
   /** Osoba w drzewie z danym e-mailem (case-insensitive, w tablicy JSONB emails). */

@@ -4,6 +4,7 @@ import type { Transporter } from 'nodemailer';
 import {
   adminNewRequestCopy,
   approvedCopy,
+  inviteCopy,
   mailFallbackHint,
   mailTreeLabel,
   normalizeMailLocale,
@@ -15,8 +16,7 @@ import {
 } from './i18n';
 
 /**
- * Wysyłka maili (nodemailer). Wszystko konfigurowalne z ENV (projekt open source):
- * SMTP_*, MAIL_FROM, APP_NAME, FAMILY_NAME, APP_PUBLIC_URL, ADMIN_NOTIFY_EMAIL, DEFAULT_LOCALE.
+ * Wysyłka maili (nodemailer). Wszystko konfigurowalne z ENV (projekt open source): SMTP_*, MAIL_FROM, APP_NAME, FAMILY_NAME, APP_PUBLIC_URL, ADMIN_NOTIFY_EMAIL, DEFAULT_LOCALE.
  * Treści w 3 językach (mail/i18n.ts); linki niosą prefiks języka (/pl, /en, /de).
  * Bez SMTP_HOST → tryb dev: zamiast wysyłać, logujemy treść + link do konsoli.
  */
@@ -82,10 +82,17 @@ export class MailService {
     return `${this.webBase}/${locale}/chat`;
   }
 
-  /** Link weryfikacyjny po prośbie o dostęp — ustawienie hasła i (jeśli dopasowano) wejście do drzewa. */
+  /** Link weryfikacyjny po prośbie o dostęp - ustawienie hasła i (jeśli dopasowano) wejście do drzewa. */
   async sendVerify(to: string, token: string, locale: string): Promise<void> {
     const l = normalizeMailLocale(locale);
     const copy = verifyCopy(l, this.treeLabel(l));
+    await this.deliver(to, copy, this.confirmLink(token, l), l);
+  }
+
+  /** Zaproszenie od admina: link do ustawienia hasła (ta sama strona co potwierdzenie maila). */
+  async sendInvite(to: string, token: string, locale: string, days: number): Promise<void> {
+    const l = normalizeMailLocale(locale);
+    const copy = inviteCopy(l, this.treeLabel(l), days);
     await this.deliver(to, copy, this.confirmLink(token, l), l);
   }
 
@@ -97,7 +104,7 @@ export class MailService {
   }): Promise<void> {
     const to = this.adminNotifyAddress;
     if (!to) {
-      this.logger.warn('Brak ADMIN_NOTIFY_EMAIL — pomijam powiadomienie admina o prośbie o dostęp.');
+      this.logger.warn('Brak ADMIN_NOTIFY_EMAIL - pomijam powiadomienie admina o prośbie o dostęp.');
       return;
     }
     const l = this.adminLocale;
@@ -130,7 +137,7 @@ export class MailService {
   private async deliver(to: string, copy: MailCopy, ctaHref: string, locale: MailLocale): Promise<void> {
     const html = this.shell(copy, ctaHref, locale);
     if (!this.transporter) {
-      // Tryb dev bez SMTP — wypisz treść (z linkiem) do logu, żeby dało się przetestować flow.
+      // Tryb dev bez SMTP - wypisz treść (z linkiem) do logu, żeby dało się przetestować flow.
       this.logger.log(`[MAIL → ${to}] ${copy.subject}\n${this.stripHtml(html)}`);
       return;
     }

@@ -48,7 +48,7 @@ export class User {
   @Column({ type: 'uuid', nullable: true })
   individualId: string | null;
 
-  /** Hash jednorazowego tokenu (verify/reset) — nigdy plaintext. */
+  /** Hash jednorazowego tokenu (verify/reset) - nigdy plaintext. */
   @Column({ type: 'varchar', nullable: true })
   token: string | null;
 
@@ -57,6 +57,10 @@ export class User {
 
   @Column({ type: 'timestamptz', nullable: true })
   tokenExpiresAt: Date | null;
+
+  /** Kiedy admin założył konto i wysłał zaproszenie (ostatnia wysyłka). Ustawione = dostęp przyznany, ustawienie hasła aktywuje konto. */
+  @Column({ type: 'timestamptz', nullable: true })
+  invitedAt: Date | null;
 
   /** Ostatnia aktywność (obecność w czacie). „Online" trzymamy w pamięci gateway'a. */
   @Column({ type: 'timestamptz', nullable: true })

@@ -19,6 +19,7 @@ const emit = defineEmits<{
   (e: 'message', id: string): void;
 }>();
 
+const { canEdit } = useAuth();
 const viewport = ref<HTMLElement | null>(null);
 const scale = ref(1);
 const tx = ref(0);
@@ -363,6 +364,7 @@ function roleRing(node: PositionedNode): string {
             @click.stop="emit('expand-down', node.card.id)"
           >▼</button>
           <button
+            v-if="canEdit"
             class="hidden h-6 w-6 items-center justify-center rounded-full border border-amber-300 bg-white text-base leading-none text-amber-600 shadow hover:bg-amber-50 group-hover:flex"
             title="Dodaj krewnego"
             @click.stop="emit('add-relative', { id: node.card.id, name: node.card.name, x: $event.clientX, y: $event.clientY })"
@@ -372,7 +374,7 @@ function roleRing(node: PositionedNode): string {
 
       <!-- placeholdery „+ Ojciec / + Matka" (osoby bez rodziców w drzewie, jak MyHeritage) -->
       <button
-        v-for="(ph, i) in layout.placeholders"
+        v-for="(ph, i) in canEdit ? layout.placeholders : []"
         :key="'ph' + i"
         data-card
         class="absolute flex items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white/70 text-[11px] font-medium text-slate-400 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-600"

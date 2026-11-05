@@ -1,4 +1,4 @@
-// Import jawny (nie auto-import) — auto-import tego composable bywał gubiony przy HMR.
+// Import jawny (nie auto-import) - auto-import tego composable bywał gubiony przy HMR.
 import { useApiBase } from './useApiBase';
 
 export interface AuthUser {
@@ -14,7 +14,7 @@ export type ConfirmResult =
   | { status: 'approved'; accessToken: string; user: AuthUser }
   | { status: 'pending_admin' };
 
-const TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 dni — spójnie z JWT_EXPIRES_IN.
+const TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 dni - spójnie z JWT_EXPIRES_IN.
 
 /**
  * Stan logowania. Token w cookie czytelnym (dostępny w SSR przez useCookie),
@@ -31,6 +31,8 @@ export function useAuth() {
 
   const isLoggedIn = computed(() => !!user.value);
   const isAdmin = computed(() => user.value?.role === 'admin');
+  // konto „viewer” tylko przegląda (API i tak odrzuca zapisy)
+  const canEdit = computed(() => !!user.value && user.value.role !== 'viewer');
 
   function setSession(accessToken: string, u: AuthUser): void {
     token.value = accessToken;
@@ -54,7 +56,7 @@ export function useAuth() {
       });
     } catch (e: unknown) {
       // Wyloguj TYLKO gdy token odrzucony (401), nie przy chwilowej niedostępności API
-      // (np. restart backendu / SSR bez dostępu do sieci) — inaczej wywala sesję bez powodu.
+      // (np. restart backendu / SSR bez dostępu do sieci) - inaczej wywala sesję bez powodu.
       const status = (e as { statusCode?: number; response?: { status?: number } })?.statusCode
         ?? (e as { response?: { status?: number } })?.response?.status;
       if (status === 401) logout();
@@ -109,6 +111,7 @@ export function useAuth() {
     user,
     isLoggedIn,
     isAdmin,
+    canEdit,
     setSession,
     logout,
     fetchMe,

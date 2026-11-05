@@ -59,8 +59,9 @@ async function expandUp(id: string) {
 async function expandDown(id: string) {
   const b = await api.bundle(id);
   graph.ingestBundle(b);
+  // Dzieci ze WSZYSTKICH związków (b.children = tylko pierwszy związek).
   await Promise.all(
-    b.children.map(async (c) => {
+    b.unions.flatMap((u) => u.children).map(async (c) => {
       if (!graph.expanded.has(c.id)) graph.ingestBundle(await api.bundle(c.id));
     }),
   );

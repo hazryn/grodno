@@ -13,7 +13,8 @@ interface GraphUnion {
  *   • w górę: pedigree przodków, każda PARA obok siebie, pokolenia rozsuwane na szerokość,
  *   • placeholdery „+ Ojciec / + Matka" nad osobami bez rodziców w drzewie (jak MyHeritage).
  *
- * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka), potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie. Rodzice wiszą nad kotwicą dziecka (środek pary; osoba z dwoma związkami → sama osoba), a nie nad środkiem jego szerokiego bloku.
+ * Layout = porządny tidy-tree: najpierw mierzymy szerokość poddrzew (para jako jednostka), potem układamy bez nakładania, parę centrując w jej bloku → małżonkowie zawsze przy sobie. Rodzice wiszą nad kotwicą dziecka (środek pary; osoba z dwoma i więcej związkami → sama osoba), a nie nad środkiem jego szerokiego bloku.
+ * Trzy i więcej związków: pierwszy po prawej, drugi po lewej, kolejne dalej po prawej za pierwszym małżonkiem (linia pary nieco niżej, za kafelkiem poprzedniego małżonka); każdy blok dzieci pod swoją parą, dzieci bez drugiego rodzica pod samą osobą.
  */
 
 export const CARD_W = 210;
@@ -68,10 +69,19 @@ interface DUnion {
 
 interface DNode {
   id: string;
-  /** Pierwszy związek → po prawej; drugi → po lewej; kolejne (extras) doklejone z prawej bez dzieci. */
+  /** Osoba z najwyżej dwoma związkami: pierwszy związek → po prawej, drugi → po lewej. */
   right: DUnion | null;
   left: DUnion | null;
-  extras: string[];
+  /** Trzy i więcej związków: wszystkie niepuste związki w kolejności (wtedy right/left = null), układane przez computeMultiGeom. */
+  multi: DUnion[] | null;
+}
+
+/** Jeden związek w układzie wielu związków: pozycja małżonka i punkt zejścia kreski do dzieci (względem lewej krawędzi karty osoby), `lineDy` = obniżenie linii pary względem środka kafelka. */
+interface DSeg {
+  u: DUnion;
+  spouseLeft: number | null;
+  drop: number | null;
+  lineDy: number;
 }
 
 /** Geometria węzła lasu potomków, wszystko względem lewej krawędzi karty osoby (=0). */
@@ -86,6 +96,8 @@ interface DGeom {
   leftCenter: number | null;
   /** Kotwica: punkt, nad którym powinni wisieć rodzice tej osoby (środek pary albo sama osoba, gdy stoi między dwoma związkami). */
   anchor: number;
+  /** Tylko dla osoby z trzema i więcej związkami (DNode.multi); wtedy pola right/left powyżej są puste. */
+  segs: DSeg[] | null;
 }
 
 interface ACouple {
@@ -196,7 +208,9 @@ export class TreeGraph {
   layout(focalId: string): TreeLayout {
     const pos = new Map<string, PositionedNode>();
     // Relacja dziecko→para wprost z lasu potomków (działa też dla liści, których własny bundle nie został pobrany, więc this.parents ich nie zna). `dropX` = zaplanowany punkt zejścia kreski do dzieci (środek ich bloku).
-    const kidParents = new Map<string, { p1: string; p2: string | null; dropX: number }>();
+    const kidParents = new Map<string, { p1: string; p2: string | null; dropX: number; dropDy: number }>();
+    // Obniżenie linii pary (klucz = posortowane id pary) dla kolejnych małżonków po prawej w układzie wielu związków.
+    const pairLineDy = new Map<string, number>();
     if (!this.cards.has(focalId)) {
       return { nodes: [], links: [], placeholders: [], width: 0, height: 0 };
     }
@@ -216,12 +230,13 @@ export class TreeGraph {
           .map((k) => buildDesc(k));
         return { spouseId: sp, relation: u.relation, kids };
       });
-      return {
-        id,
-        right: built[0] ?? null,
-        left: built[1] ?? null,
-        extras: built.slice(2).map((u) => u.spouseId).filter((x): x is string => !!x),
-      };
+      // Najwyżej dwa związki: układ klasyczny (bez zmian). Więcej: pomijamy puste (małżonek już odwiedzony i brak dzieci), a jeśli dalej zostają trzy i więcej, układ wielu związków.
+      if (built.length <= 2) return { id, right: built[0] ?? null, left: built[1] ?? null, multi: null };
+      const nonEmpty = built.filter((u) => u.spouseId || u.kids.length > 0);
+      if (nonEmpty.length <= 2) {
+        return { id, right: nonEmpty[0] ?? null, left: nonEmpty[1] ?? null, multi: null };
+      }
+      return { id, right: null, left: null, multi: nonEmpty };
     };
 
     const frel = this.parents.get(focalId);
@@ -274,6 +289,7 @@ export class TreeGraph {
       return g;
     };
     const computeGeom = (n: DNode): DGeom => {
+      if (n.multi) return computeMultiGeom(n.multi);
       const pc = CARD_W / 2;
       const rk = n.right ? kidsBlock(n.right.kids) : { w: 0, d: 0 };
       const lk = n.left ? kidsBlock(n.left.kids) : { w: 0, d: 0 };
@@ -332,12 +348,107 @@ export class TreeGraph {
           }
         }
       }
-      if (n.extras.length) right += n.extras.length * (CARD_W + SPOUSE_GAP);
       // Kotwica: jeden związek → środek pary (= środek bloku, jak w zwykłym tidy-tree); osoba między dwoma związkami → sama osoba (jej bloki dzieci i małżonkowie rozchodzą się w obie strony, więc środek bloku bywa daleko od niej).
       const rVis = !!n.right && (!!n.right.spouseId || n.right.kids.length > 0);
       const lVis = !!n.left && (!!n.left.spouseId || n.left.kids.length > 0);
       const anchor = rVis && lVis ? pc : rVis ? rightCenter! : lVis ? leftCenter! : pc;
-      return { left, right, rsLeft, rightCenter, lsLeft, leftCenter, anchor };
+      return { left, right, rsLeft, rightCenter, lsLeft, leftCenter, anchor, segs: null };
+    };
+
+    // Układ osoby z trzema i więcej związkami. Rząd kafelków: [małżonek 2] osoba [małżonek 1] [małżonek 3] [małżonek 4] …; rząd dzieci: [dzieci 2] [dzieci bez 2. rodzica, pod osobą] [dzieci 1] [dzieci 3] … Punkt zejścia kreski leży w szczelinie tuż przed (po prawej) lub tuż za (po lewej) kafelkiem małżonka, na środku „rdzenia” jego bloku dzieci; bloki dzieci idą ciasno obok siebie, a gdy blok trzeba odsunąć, małżonek przesuwa się razem z nim. Kolejni małżonkowie po prawej mają linię pary obniżoną (biegnie za kafelkiem poprzedniego), żeby było widać, że łączy ich z osobą.
+    const computeMultiGeom = (unions: DUnion[]): DGeom => {
+      const pc = CARD_W / 2;
+      const half = SPOUSE_GAP / 2;
+      const lineDy = (j: number) => Math.min(j * 12, CARD_H / 2 - 8);
+      const withSpouse = unions.filter((u) => u.spouseId);
+      const soloKids = unions.filter((u) => !u.spouseId).flatMap((u) => u.kids);
+      const R = withSpouse.filter((_, i) => i !== 1);
+      const L = withSpouse.slice(1, 2);
+      const segs: DSeg[] = [];
+      let left = 0;
+      let right = CARD_W;
+      let kidsCurR = -Infinity;
+      let kidsCurL = Infinity;
+      if (soloKids.length) {
+        // Dzieci z jednym znanym rodzicem: blok wyśrodkowany pod osobą, kreska prosto z jej kafelka.
+        const sb = kidsBlock(soloKids);
+        const sl = pc - sb.d;
+        kidsCurL = sl - H_GAP;
+        kidsCurR = sl + sb.w + H_GAP;
+        left = Math.min(left, sl);
+        right = Math.max(right, sl + sb.w);
+        segs.push({ u: { spouseId: null, relation: null, kids: soloKids }, spouseLeft: null, drop: pc, lineDy: 0 });
+      }
+      const sideR = (kidsCur: number) => {
+        let top = CARD_W;
+        let kc = kidsCur;
+        let kidsMin = Infinity;
+        let kidsMax = -Infinity;
+        const out: DSeg[] = [];
+        R.forEach((u, j) => {
+          const kb = kidsBlock(u.kids);
+          let drop: number | null = null;
+          let sl: number;
+          if (kb.w > 0) {
+            const kl = Math.max(kc, top + half - kb.d);
+            drop = kl + kb.d;
+            sl = drop + half;
+            kidsMin = Math.min(kidsMin, kl);
+            kidsMax = kl + kb.w;
+            kc = kidsMax + H_GAP;
+          } else {
+            sl = top + SPOUSE_GAP;
+          }
+          top = sl + CARD_W;
+          out.push({ u, spouseLeft: sl, drop, lineDy: lineDy(j) });
+        });
+        return { out, edge: top, kidsMin, kidsMax };
+      };
+      const sideL = (kidsCur: number) => {
+        let top = 0;
+        let kc = kidsCur;
+        let kidsMin = Infinity;
+        let kidsMax = -Infinity;
+        const out: DSeg[] = [];
+        L.forEach((u, j) => {
+          const kb = kidsBlock(u.kids);
+          let drop: number | null = null;
+          let sl: number;
+          if (kb.w > 0) {
+            const kl = Math.min(kc - kb.w, top - half - kb.d);
+            drop = kl + kb.d;
+            sl = drop - half - CARD_W;
+            kidsMax = Math.max(kidsMax, kl + kb.w);
+            kidsMin = kl;
+            kc = kl - H_GAP;
+          } else {
+            sl = top - SPOUSE_GAP - CARD_W;
+          }
+          top = sl;
+          out.push({ u, spouseLeft: sl, drop, lineDy: lineDy(j) });
+        });
+        return { out, edge: top, kidsMin, kidsMax };
+      };
+      let r = sideR(kidsCurR);
+      let l = sideL(kidsCurL);
+      // Bez dzieci pod osobą bloki z lewej i prawej mogłyby na siebie najechać: wtedy rozdzielamy je pod środkiem osoby.
+      if (!soloKids.length && l.kidsMax + H_GAP > r.kidsMin) {
+        r = sideR(pc + H_GAP / 2);
+        l = sideL(pc - H_GAP / 2);
+      }
+      segs.push(...r.out, ...l.out);
+      left = Math.min(left, l.edge, ...[l.kidsMin, r.kidsMin].filter(Number.isFinite));
+      right = Math.max(right, r.edge, ...[l.kidsMax, r.kidsMax].filter(Number.isFinite));
+      return {
+        left,
+        right,
+        rsLeft: null,
+        rightCenter: null,
+        lsLeft: null,
+        leftCenter: null,
+        anchor: pc,
+        segs,
+      };
     };
 
     const measureD = (n: DNode): number => {
@@ -361,16 +472,28 @@ export class TreeGraph {
       const role: NodeRole = n.id === focalId ? 'focal' : depth === 0 ? 'ancestor' : 'descendant';
       pos.set(n.id, { card: this.cards.get(n.id)!, x: personX, y, role });
 
-      let rightmost = personX + CARD_W;
+      if (g.segs) {
+        for (const s of g.segs) {
+          const sp = s.u.spouseId;
+          if (sp && s.spouseLeft !== null) {
+            pos.set(sp, { card: this.cards.get(sp)!, x: personX + s.spouseLeft, y, role: 'spouse' });
+            if (s.lineDy) pairLineDy.set([n.id, sp].sort().join('|'), s.lineDy);
+          }
+          if (s.drop !== null) {
+            const dropX = personX + s.drop;
+            for (const k of s.u.kids) kidParents.set(k.id, { p1: n.id, p2: sp, dropX, dropDy: s.lineDy });
+            placeKids(s.u.kids, dropX, depth + 1);
+          }
+        }
+      }
       if (n.right) {
         if (n.right.spouseId && g.rsLeft !== null) {
           const rsX = personX + g.rsLeft;
           pos.set(n.right.spouseId, { card: this.cards.get(n.right.spouseId)!, x: rsX, y, role: 'spouse' });
-          rightmost = Math.max(rightmost, rsX + CARD_W);
         }
         if (g.rightCenter !== null) {
           const dropX = personX + g.rightCenter;
-          for (const k of n.right.kids) kidParents.set(k.id, { p1: n.id, p2: n.right.spouseId, dropX });
+          for (const k of n.right.kids) kidParents.set(k.id, { p1: n.id, p2: n.right.spouseId, dropX, dropDy: 0 });
           placeKids(n.right.kids, dropX, depth + 1);
         }
       }
@@ -381,14 +504,9 @@ export class TreeGraph {
         }
         if (g.leftCenter !== null) {
           const dropX = personX + g.leftCenter;
-          for (const k of n.left.kids) kidParents.set(k.id, { p1: n.id, p2: n.left.spouseId, dropX });
+          for (const k of n.left.kids) kidParents.set(k.id, { p1: n.id, p2: n.left.spouseId, dropX, dropDy: 0 });
           placeKids(n.left.kids, dropX, depth + 1);
         }
-      }
-      for (const exId of n.extras) {
-        const exX = rightmost + SPOUSE_GAP;
-        pos.set(exId, { card: this.cards.get(exId)!, x: exX, y, role: 'spouse' });
-        rightmost = exX + CARD_W;
       }
       return personX + CARD_W / 2;
     };
@@ -500,7 +618,7 @@ export class TreeGraph {
     // Łączniki dziecko → rodzice. Grupujemy po parze rodziców. Dzieci z lasu potomków schodzą z punktu zaplanowanego w layoucie (środek bloku dzieci; przy wielu związkach to punkt na kolorowej linii pary tuż obok małżonka). Bez planu: rodzice OBOK siebie → środek linii pary, DALEKO → punkt na linii nad środkiem dzieci. Pojedynczy rodzic → spod niego.
     const families = new Map<
       string,
-      { aId: string | null; bId: string | null; dropX: number | null; kids: PositionedNode[] }
+      { aId: string | null; bId: string | null; dropX: number | null; dropDy: number; kids: PositionedNode[] }
     >();
     for (const [childId, c] of pos) {
       // Najpierw las (zna każde umieszczone dziecko), potem fallback na bundle (strona pedigree).
@@ -514,7 +632,7 @@ export class TreeGraph {
       const key = [aId ?? '', bId ?? ''].sort().join('|'); // kolejność rodziców bez znaczenia
       let g = families.get(key);
       if (!g) {
-        g = { aId, bId, dropX: fp && aId && bId ? fp.dropX : null, kids: [] };
+        g = { aId, bId, dropX: fp && aId && bId ? fp.dropX : null, dropDy: fp && aId && bId ? fp.dropDy : 0, kids: [] };
         families.set(key, g);
       }
       g.kids.push(c);
@@ -525,7 +643,7 @@ export class TreeGraph {
       let x2: number;
       let y2: number;
       if (a && b) {
-        y2 = Math.min(a.y, b.y) + CARD_H / 2; // wysokość linii pary
+        y2 = Math.min(a.y, b.y) + CARD_H / 2 + g.dropDy; // wysokość linii pary
         if (g.dropX !== null) {
           x2 = g.dropX; // punkt z layoutu, zawsze na linii pary
         } else if (Math.abs(a.x - b.x) <= CARD_W + 3 * SPOUSE_GAP) {
@@ -554,11 +672,12 @@ export class TreeGraph {
         const b = pos.get(u.spouseId)!;
         const left = a.x <= b.x ? a : b;
         const right = a.x <= b.x ? b : a;
+        const dy = pairLineDy.get(key) ?? 0;
         links.push({
           x1: left.x + CARD_W,
-          y1: left.y + CARD_H / 2,
+          y1: left.y + CARD_H / 2 + dy,
           x2: right.x,
-          y2: right.y + CARD_H / 2,
+          y2: right.y + CARD_H / 2 + dy,
           kind: 'spouse',
           relation: u.relation ?? 'married',
         });

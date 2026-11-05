@@ -1,23 +1,25 @@
 <script setup lang="ts">
+import type { RelativeKind } from '@rodno/shared';
+
 const props = defineProps<{
   open: { id: string; name: string; x: number; y: number; hasFather: boolean; hasMother: boolean } | null;
 }>();
 const emit = defineEmits<{
   (e: 'close'): void;
-  (e: 'pick', label: string): void;
+  (e: 'pick', kind: RelativeKind): void;
 }>();
 
 const { t } = useI18n();
 
-type Opt = { label: string; tone: string; slot?: 'father' | 'mother' };
+type Opt = { kind: RelativeKind; label: string; tone: string; slot?: 'father' | 'mother' };
 const options = computed<Opt[]>(() => [
-  { label: t('addRelative.father'), tone: 'bg-sky-100 text-sky-600', slot: 'father' },
-  { label: t('addRelative.mother'), tone: 'bg-pink-100 text-pink-600', slot: 'mother' },
-  { label: t('addRelative.brother'), tone: 'bg-sky-100 text-sky-600' },
-  { label: t('addRelative.sister'), tone: 'bg-pink-100 text-pink-600' },
-  { label: t('addRelative.partner'), tone: 'bg-slate-100 text-slate-500' },
-  { label: t('addRelative.son'), tone: 'bg-sky-100 text-sky-600' },
-  { label: t('addRelative.daughter'), tone: 'bg-pink-100 text-pink-600' },
+  { kind: 'father', label: t('addRelative.father'), tone: 'bg-sky-100 text-sky-600', slot: 'father' },
+  { kind: 'mother', label: t('addRelative.mother'), tone: 'bg-pink-100 text-pink-600', slot: 'mother' },
+  { kind: 'brother', label: t('addRelative.brother'), tone: 'bg-sky-100 text-sky-600' },
+  { kind: 'sister', label: t('addRelative.sister'), tone: 'bg-pink-100 text-pink-600' },
+  { kind: 'partner', label: t('addRelative.partner'), tone: 'bg-slate-100 text-slate-500' },
+  { kind: 'son', label: t('addRelative.son'), tone: 'bg-sky-100 text-sky-600' },
+  { kind: 'daughter', label: t('addRelative.daughter'), tone: 'bg-pink-100 text-pink-600' },
 ]);
 
 // Wyszarz „Dodaj ojca/matkę", gdy osoba już ma ojca/matkę.
@@ -62,7 +64,7 @@ const popStyle = computed(() => {
               { 'mt-1 border-t border-slate-100 pt-2': i === 5 },
               isDisabled(o) ? 'cursor-not-allowed opacity-40' : 'hover:bg-slate-50',
             ]"
-            @click="!isDisabled(o) && emit('pick', o.label)"
+            @click="!isDisabled(o) && emit('pick', o.kind)"
           >
             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full" :class="o.tone">
               <svg viewBox="0 0 24 24" fill="currentColor" class="h-4 w-4">

@@ -16,6 +16,8 @@ import { IndividualsController } from './individuals.controller';
 import { MediaController } from './media.controller';
 import { EventsController } from './events.controller';
 import { IndividualsService } from './individuals.service';
+import { GraphService } from './graph.service';
+import { DuplicatesController } from './duplicates.controller';
 
 @Module({
   imports: [
@@ -32,8 +34,8 @@ import { IndividualsService } from './individuals.service';
     ]),
     AuthModule,
   ],
-  controllers: [IndividualsController, MediaController, EventsController],
-  providers: [IndividualsService],
-  exports: [IndividualsService],
+  controllers: [IndividualsController, MediaController, EventsController, DuplicatesController],
+  providers: [IndividualsService, GraphService],
+  exports: [IndividualsService, GraphService],
 })
 export class IndividualsModule {}

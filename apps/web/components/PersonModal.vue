@@ -4,6 +4,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
   (e: 'recenter', id: string): void;
   (e: 'changed', id: string): void;
+  (e: 'reload', focusId: string | null): void;
 }>();
 </script>
 
@@ -20,6 +21,7 @@ const emit = defineEmits<{
           @close="emit('close')"
           @recenter="(id) => emit('recenter', id)"
           @changed="(id) => emit('changed', id)"
+              @reload="(id) => emit('reload', id)"
         />
       </div>
     </div>

@@ -105,6 +105,18 @@ export class TreeGraph {
   private readonly siblings = new Map<string, string[]>();
   readonly expanded = new Set<string>();
 
+  /** Czyści cały stan (po dodaniu, scaleniu lub usunięciu osoby drzewo wczytuje się od nowa). */
+  reset(): void {
+    this.cards.clear();
+    this.parents.clear();
+    this.children.clear();
+    this.spouse.clear();
+    this.spouseRel.clear();
+    this.unions.clear();
+    this.siblings.clear();
+    this.expanded.clear();
+  }
+
   ingestBundle(b: Bundle): void {
     const sid = b.self.id;
     this.cards.set(sid, b.self);

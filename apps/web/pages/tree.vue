@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TreeGraph, type TreeLayout } from '../utils/treeGraph';
+import type { RelativeKind } from '@rodno/shared';
 import type { TreeSummary } from '../composables/useApi';
 
 definePageMeta({ middleware: 'auth' });
@@ -82,13 +83,11 @@ function showToast(msg: string) {
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (toast.value = null), 3500);
 }
+// Dodanie krewnego: menu „+” na kafelku albo placeholder „+ Ojciec / + Matka” otwiera dialog.
+const addTarget = ref<{ id: string; name: string; kind: RelativeKind } | null>(null);
+
 function onAddParent({ slot, forId }: { forId: string; slot: 'father' | 'mother' }) {
-  const who = graph.cards.get(forId)?.name ?? 'osoby';
-  showToast(
-    slot === 'father'
-      ? t('tree.toastAddParentFather', { name: who })
-      : t('tree.toastAddParentMother', { name: who }),
-  );
+  addTarget.value = { id: forId, name: graph.cards.get(forId)?.name ?? '…', kind: slot };
 }
 
 const addMenu = ref<
@@ -109,10 +108,28 @@ async function openAddMenu(p: { id: string; name: string; x: number; y: number }
   addMenu.value = { ...p, hasFather: info.hasFather, hasMother: info.hasMother };
 }
 
-function onAddRelative(label: string) {
-  const who = addMenu.value?.name ?? 'osoby';
+function onAddRelative(kind: RelativeKind) {
+  if (addMenu.value) addTarget.value = { id: addMenu.value.id, name: addMenu.value.name, kind };
   addMenu.value = null;
-  showToast(t('tree.toastAddRelative', { label, name: who }));
+}
+
+/** Po dodaniu krewnego: drzewo od nowa (ta sama osoba w centrum) i karta nowej osoby. */
+async function onRelativeAdded(personId: string) {
+  addTarget.value = null;
+  await reloadTree(null);
+  modalId.value = personId;
+}
+
+/** Przeładowanie całego drzewa po zmianie struktury (dodanie, scalenie, kosz). Gdy osoby z centrum już nie ma, wraca na osobę zalogowanego albo domyślną. */
+async function reloadTree(focus: string | null) {
+  const target = focus ?? focalId.value;
+  graph.reset();
+  try {
+    await focusOn(target, true);
+  } catch {
+    const fallback = user.value?.individualId ?? tree.value?.focalId;
+    if (fallback && fallback !== target) await focusOn(fallback, true);
+  }
 }
 
 /** Znacznik „ma konto" na karcie → otwórz czat z tą osobą. */
@@ -264,6 +281,7 @@ async function onPersonChanged(id: string) {
       @close="modalId = null"
       @recenter="onRecenter"
       @changed="onPersonChanged"
+      @reload="reloadTree"
     />
     <PersonModal
       v-else
@@ -271,9 +289,17 @@ async function onPersonChanged(id: string) {
       @close="modalId = null"
       @recenter="onRecenter"
       @changed="onPersonChanged"
+      @reload="reloadTree"
     />
 
     <AddRelativeMenu :open="addMenu" @close="addMenu = null" @pick="onAddRelative" />
+    <PersonAddRelativeDialog
+      v-if="tree"
+      :target="addTarget"
+      :tree-id="tree.id"
+      @close="addTarget = null"
+      @done="onRelativeAdded"
+    />
 
     <!-- toast aplikacyjny (zamiast natywnego dialogu) -->
     <div

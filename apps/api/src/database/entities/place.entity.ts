@@ -7,9 +7,7 @@ import {
 } from 'typeorm';
 
 /**
- * Miejsce — encja gazetteer (NIE free-text, p. spec §12). Hierarchia
- * kraj → region → miasto. W POC budujemy ją z napisów PLAC (split po przecinku),
- * bez współrzędnych (GeoNames dojdzie w fazie 3). `name` = pełny zapis, unikalny w drzewie.
+ * Miejsce: encja gazetteer (NIE free-text, p. spec §12). Hierarchia kraj → region → miasto. Import buduje ją z napisów PLAC (split po przecinku), współrzędne dopisuje geokodowanie offline z GeoNames (`map/geocode.cli.ts`). `name` = pełny zapis, unikalny w drzewie.
  */
 @Entity('places')
 @Index(['treeId', 'name'], { unique: true })
@@ -24,7 +22,7 @@ export class Place {
   @Column()
   name: string;
 
-  /** Pierwszy człon — miejscowość (do kafelków/markerów). */
+  /** Pierwszy człon: miejscowość (do kafelków/markerów). */
   @Column({ type: 'varchar', nullable: true })
   town: string | null;
 
@@ -49,6 +47,10 @@ export class Place {
 
   @Column({ type: 'varchar', nullable: true })
   gazetteerId: string | null;
+
+  /** Dokładność współrzędnych: 'place' | 'region' | 'country' (null = brak geokodowania). */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  geoPrecision: string | null;
 
   @CreateDateColumn()
   createdAt: Date;

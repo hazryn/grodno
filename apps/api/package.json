@@ -10,6 +10,7 @@
     "dev": "nest start --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "import": "node dist/import/import.cli.js",
+    "geocode": "node dist/map/geocode.cli.js",
     "seed": "node dist/database/seed.cli.js",
     "typeorm": "typeorm-ts-node-commonjs -d src/database/data-source.ts",
     "migration:generate": "pnpm typeorm migration:generate",

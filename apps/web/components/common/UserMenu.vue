@@ -123,6 +123,28 @@ async function onLogout(): Promise<void> {
 
         <div class="border-t border-slate-100 py-1">
           <NuxtLink
+            :to="localePath('/map')"
+            role="menuitem"
+            class="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-50"
+            @click="close"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" class="h-[1.15rem] w-[1.15rem] text-slate-400">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z" />
+            </svg>
+            {{ t('tree.map') }}
+          </NuxtLink>
+          <NuxtLink
+            :to="localePath('/sources')"
+            role="menuitem"
+            class="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-50"
+            @click="close"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="h-[1.15rem] w-[1.15rem] text-slate-400">
+              <path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /><path d="M10 13h6" /><path d="M10 17h6" />
+            </svg>
+            {{ t('tree.sources') }}
+          </NuxtLink>
+          <NuxtLink
             :to="localePath('/settings')"
             role="menuitem"
             class="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 transition hover:bg-slate-50"

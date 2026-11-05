@@ -770,6 +770,7 @@
     "showRoute": "Trasa",
     "noRoute": "Ta osoba nie ma zdarzeń z miejscem na mapie.",
     "eventsCount": "{n} zdarzenie | {n} zdarzenia | {n} zdarzeń",
+    "placesCount": "{n} miejsce | {n} miejsca | {n} miejsc",
     "precision": {
       "region": "położenie przybliżone (region)",
       "country": "położenie przybliżone (kraj)"

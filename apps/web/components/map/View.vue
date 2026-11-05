@@ -15,7 +15,10 @@ const props = defineProps<{
   route: GeoCollection<GeoLine> | null;
   stops: GeoCollection<GeoPoint<RouteStopProps>> | null;
 }>();
-const emit = defineEmits<{ (e: 'select', placeIdx: number): void }>();
+const emit = defineEmits<{ (e: 'select', placeIdxs: number[]): void }>();
+
+/** Klaster z najwyżej tyloma miejscami po kliknięciu od razu otwiera panel ze zdarzeniami wszystkich jego miejsc, zamiast przybliżać mapę. */
+const SMALL_CLUSTER = 12;
 
 const el = ref<HTMLDivElement | null>(null);
 const failed = ref(false);
@@ -114,12 +117,24 @@ function addLayers(m: MlMap): void {
     const f = e.features?.[0];
     const id = f?.properties?.cluster_id as number | undefined;
     if (id === undefined || f?.geometry.type !== 'Point') return;
-    const zoom = await (m.getSource('places') as GeoJSONSource).getClusterExpansionZoom(id);
-    m.easeTo({ center: f.geometry.coordinates as [number, number], zoom: Math.min(zoom, 14) });
+    const src = m.getSource('places') as GeoJSONSource;
+    const center = f.geometry.coordinates as [number, number];
+    const count = Number(f.properties?.point_count ?? Infinity);
+    if (count <= SMALL_CLUSTER) {
+      const leaves = await src.getClusterLeaves(id, SMALL_CLUSTER, 0);
+      const idxs = leaves.map((l) => l.properties?.pi).filter((pi): pi is number => typeof pi === 'number');
+      if (idxs.length) {
+        emit('select', idxs);
+        m.easeTo({ center });
+        return;
+      }
+    }
+    const zoom = await src.getClusterExpansionZoom(id);
+    m.easeTo({ center, zoom: Math.min(zoom, 14) });
   });
   const pick = (e: MapLayerMouseEvent): void => {
     const pi = e.features?.[0]?.properties?.pi;
-    if (typeof pi === 'number') emit('select', pi);
+    if (typeof pi === 'number') emit('select', [pi]);
   };
   m.on('click', 'points', pick);
   m.on('click', 'stops', pick);

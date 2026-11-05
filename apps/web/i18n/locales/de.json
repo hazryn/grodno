@@ -770,6 +770,7 @@
     "showRoute": "Route",
     "noRoute": "Diese Person hat keine Ereignisse mit einem Ort auf der Karte.",
     "eventsCount": "{n} Ereignis | {n} Ereignisse",
+    "placesCount": "{n} Ort | {n} Orte",
     "precision": {
       "region": "ungefähre Lage (Region)",
       "country": "ungefähre Lage (Land)"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Mapa rodzinna: gdzie rodzina się rodziła, brała śluby, mieszkała, umierała i była chowana. Filtry typów zdarzeń i lat (z odtwarzaniem w czasie), wyszukiwanie osoby lub nazwiska, trasa życia wybranej osoby, lista zdarzeń w klikniętym miejscu.
+ * Mapa rodzinna: gdzie rodzina się rodziła, brała śluby, mieszkała, umierała i była chowana. Filtry typów zdarzeń i lat (z odtwarzaniem w czasie), wyszukiwanie osoby lub nazwiska, trasa życia wybranej osoby, lista zdarzeń w klikniętym miejscu albo w kilku miejscach małego klastra.
  */
 import {
   MAP_EVENT_GROUPS,
@@ -12,6 +12,7 @@ import {
   parseGedcomDate,
   type MapData,
   type MapEventGroup,
+  type MapPlaceDto,
 } from '@rodno/shared';
 import type { GeoCollection, GeoLine, GeoPoint, MapPointProps, RouteStopProps } from '~/utils/mapStyle';
 import type { PlaceRow } from '~/components/map/PlacePanel.vue';
@@ -40,7 +41,8 @@ const approx = ref(false);
 const query = ref('');
 const range = ref<[number, number]>([1700, 2030]);
 const personIdx = ref<number | null>(null);
-const placeIdx = ref<number | null>(null);
+/** Wybrane miejsca: jedno po kliknięciu punktu, kilka po kliknięciu małego klastra. */
+const placeIdxs = ref<number[]>([]);
 const filtersOpen = ref(false);
 
 const lang = computed(() => normalizeLocale(locale.value));
@@ -193,7 +195,10 @@ const routeStops = computed<GeoCollection<GeoPoint<RouteStopProps>> | null>(() =
 });
 
 const person = computed(() => (personIdx.value !== null ? data.value?.people[personIdx.value] ?? null : null));
-const place = computed(() => (placeIdx.value !== null ? data.value?.places[placeIdx.value] ?? null : null));
+const selectedPlaces = computed<MapPlaceDto[]>(() => {
+  const d = data.value;
+  return d ? placeIdxs.value.map((i) => d.places[i]).filter((p): p is MapPlaceDto => !!p) : [];
+});
 
 function dateLabel(raw: string | null, year: number | null): string {
   if (raw) return formatGedcomDate(parseGedcomDate(raw), lang.value) || raw;
@@ -202,9 +207,11 @@ function dateLabel(raw: string | null, year: number | null): string {
 
 const placeRows = computed<PlaceRow[]>(() => {
   const d = data.value;
-  if (!d || placeIdx.value === null) return [];
+  if (!d || !placeIdxs.value.length) return [];
+  const sel = new Set(placeIdxs.value);
+  const many = sel.size > 1;
   return visible.value
-    .filter((i) => d.events[i][1] === placeIdx.value)
+    .filter((i) => sel.has(d.events[i][1]))
     .map((i) => {
       const e = d.events[i];
       const p = d.people[e[0]];
@@ -218,6 +225,7 @@ const placeRows = computed<PlaceRow[]>(() => {
         group: mapEventGroup(e[2]),
         date: dateLabel(e[4], e[3]),
         approx: e[5] === 1,
+        place: many ? d.places[e[1]].name : null,
         year: e[3] ?? Infinity,
       };
     })
@@ -249,7 +257,7 @@ function fitVisible(): void {
 
 function selectPerson(i: number | null): void {
   personIdx.value = i;
-  placeIdx.value = null;
+  placeIdxs.value = [];
   const id = i !== null ? data.value?.people[i]?.id : undefined;
   if (route.query.p !== id) router.replace({ query: { ...route.query, p: id } });
   if (i === null) return;
@@ -304,7 +312,7 @@ onMounted(async () => {
 
     <main class="relative flex-1 overflow-hidden">
       <ClientOnly>
-        <MapView ref="view" :points="points" :route="routeLine" :stops="routeStops" @select="(i) => (placeIdx = i)" />
+        <MapView ref="view" :points="points" :route="routeLine" :stops="routeStops" @select="(i) => (placeIdxs = i)" />
       </ClientOnly>
 
       <div v-if="loading" class="absolute inset-0 z-10 flex items-center justify-center bg-white/60 text-sm text-slate-500">
@@ -358,7 +366,7 @@ onMounted(async () => {
         <div
           v-if="!person"
           class="absolute inset-x-4 bottom-4 z-10 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-md backdrop-blur sm:right-auto sm:w-[28rem]"
-          :class="{ 'hidden sm:block': place }"
+          :class="{ 'hidden sm:block': selectedPlaces.length }"
         >
           <MapTimeline v-model="range" :min="years[0]" :max="years[1]" />
           <p class="mt-1 text-[11px] text-slate-400">
@@ -367,8 +375,8 @@ onMounted(async () => {
         </div>
 
         <!-- panel miejsca: dolny arkusz na telefonie, prawa kolumna na desktopie -->
-        <div v-if="place" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 sm:inset-y-4 sm:left-auto sm:right-4 sm:flex sm:w-96 sm:flex-col sm:justify-start">
-          <MapPlacePanel :place="place" :rows="placeRows" @close="placeIdx = null" @route="selectPerson" />
+        <div v-if="selectedPlaces.length" class="pointer-events-none absolute inset-x-0 bottom-0 z-20 sm:inset-y-4 sm:left-auto sm:right-4 sm:flex sm:w-96 sm:flex-col sm:justify-start">
+          <MapPlacePanel :places="selectedPlaces" :rows="placeRows" @close="placeIdxs = []" @route="selectPerson" />
         </div>
 
         <p

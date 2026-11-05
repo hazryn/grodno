@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Panel miejsca: lista zdarzeń (po filtrach) z linkiem do osoby na drzewie i przyciskiem trasy życia. Na telefonie dolny arkusz, na desktopie panel z prawej. Tag: <MapPlacePanel>.
+ * Panel miejsca: lista zdarzeń (po filtrach) z linkiem do osoby na drzewie i przyciskiem trasy życia. Obsługuje też kilka miejsc naraz (kliknięty mały klaster): wtedy przy zdarzeniu widać nazwę miejsca. Na telefonie dolny arkusz, na desktopie panel z prawej. Tag: <MapPlacePanel>.
  */
 import type { MapEventGroup, MapPlaceDto } from '@rodno/shared';
 
@@ -14,27 +14,32 @@ export type PlaceRow = {
   group: MapEventGroup;
   date: string;
   approx: boolean;
+  /** Nazwa miejsca, gdy panel pokazuje kilka miejsc naraz. */
+  place: string | null;
 };
 
-const props = defineProps<{ place: MapPlaceDto; rows: PlaceRow[] }>();
+const props = defineProps<{ places: MapPlaceDto[]; rows: PlaceRow[] }>();
 const emit = defineEmits<{ (e: 'close'): void; (e: 'route', personIdx: number): void }>();
 const localePath = useLocalePath();
 
 const LIMIT = 300;
 const shown = computed(() => props.rows.slice(0, LIMIT));
+const single = computed(() => (props.places.length === 1 ? props.places[0] : null));
+const title = computed(() => single.value?.name ?? props.places.map((p) => p.name).join(', '));
 </script>
 
 <template>
   <section
     class="pointer-events-auto flex max-h-[55vh] flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-xl sm:max-h-full sm:rounded-2xl"
-    :aria-label="place.name"
+    :aria-label="title"
   >
     <header class="flex items-start gap-3 border-b border-slate-100 px-4 py-3">
       <div class="min-w-0 flex-1">
-        <h2 class="text-sm font-semibold text-slate-800">{{ place.name }}</h2>
+        <h2 class="line-clamp-3 text-sm font-semibold text-slate-800">{{ title }}</h2>
         <p class="mt-0.5 text-xs text-slate-400">
+          <template v-if="!single">{{ $t('map.placesCount', { n: places.length }, places.length) }} · </template>
           {{ $t('map.eventsCount', { n: rows.length }, rows.length) }}
-          <template v-if="place.precision !== 'place'"> · {{ $t(`map.precision.${place.precision}`) }}</template>
+          <template v-if="single && single.precision !== 'place'"> · {{ $t(`map.precision.${single.precision}`) }}</template>
         </p>
       </div>
       <button
@@ -55,6 +60,7 @@ const shown = computed(() => props.rows.slice(0, LIMIT));
           </NuxtLink>
           <p class="text-xs text-slate-500">
             {{ r.type }}<template v-if="r.date"> · {{ r.date }}</template>
+            <template v-if="r.place"> · {{ r.place }}</template>
             <template v-if="r.lifespan"> · <span class="text-slate-400">{{ r.lifespan }}</span></template>
           </p>
           <p v-if="r.approx" class="text-[11px] text-slate-400">{{ $t('map.approxBurial') }}</p>

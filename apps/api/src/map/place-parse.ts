@@ -31,11 +31,25 @@ export interface ParsedPlace {
   names: string[];
   /** Miejscowości „obok” (parafia, gmina, „k.”): kotwica przy wyborze spośród miejscowości o tej samej nazwie i zapas, gdy główna nazwa nie istnieje w GeoNames. */
   hints: string[];
+  /** Te ze wskazówek, które podano wprost jako miejscowość obok (parafia, gmina, „k.”, „koło”, „obok”, „pod”), a nie jako dalszy człon po przecinku: miejscowość musi leżeć blisko nich. */
+  near: string[];
   countryCode: string | null;
   admin1: AdminRef | null;
   admin2: Admin2Ref | null;
   /** Człony z nazwą obiektu (cmentarz, kościół, obóz), których nie szukamy jako miejscowości. */
   facilities: string[];
+  /** Kraina historyczna („Kujawy”) jako przybliżony obszar: miękka wskazówka, nie filtr. */
+  region: RegionArea | null;
+}
+
+/** Przybliżony obszar krainy historycznej: środek i promień, w którym nie karzemy za odległość. */
+export interface RegionArea {
+  /** Stały klucz krainy (do `gazetteerId`), np. „kujawy”. */
+  key: string;
+  cc: string;
+  lat: number;
+  lng: number;
+  radiusKm: number;
 }
 
 const TOKEN_ALIASES: Record<string, string> = {
@@ -153,16 +167,16 @@ export const STATIC_COUNTRIES: Record<string, string> = {
   wales: 'GB',
 };
 
-/** Historyczne krainy bez własnego regionu w GeoNames: dają tylko kraj. */
-const REGION_COUNTRY: Record<string, string> = {
-  kujawy: 'PL',
-  wielkopolska: 'PL',
-  mazowsze: 'PL',
-  pomorze: 'PL',
-  slask: 'PL',
-  galicja: 'PL',
-  wolyn: 'UA',
-  volhynia: 'UA',
+/** Historyczne krainy bez własnego regionu w GeoNames: dają kraj i przybliżony obszar (środek, promień). Granice krain nie pokrywają się z województwami (Kujawy leżą w kujawsko-pomorskim i wielkopolskim), więc obszar jest tylko miękką wskazówką przy wyborze spośród imienniczek. */
+export const REGION_AREAS: Record<string, RegionArea> = {
+  kujawy: { key: 'kujawy', cc: 'PL', lat: 52.65, lng: 18.75, radiusKm: 70 },
+  wielkopolska: { key: 'wielkopolska', cc: 'PL', lat: 52.3, lng: 17.2, radiusKm: 130 },
+  mazowsze: { key: 'mazowsze', cc: 'PL', lat: 52.3, lng: 21.0, radiusKm: 140 },
+  pomorze: { key: 'pomorze', cc: 'PL', lat: 54.1, lng: 17.8, radiusKm: 140 },
+  slask: { key: 'slask', cc: 'PL', lat: 50.6, lng: 18.0, radiusKm: 150 },
+  galicja: { key: 'galicja', cc: 'PL', lat: 50.0, lng: 21.0, radiusKm: 180 },
+  wolyn: { key: 'wolyn', cc: 'UA', lat: 50.9, lng: 25.4, radiusKm: 150 },
+  volhynia: { key: 'wolyn', cc: 'UA', lat: 50.9, lng: 25.4, radiusKm: 150 },
 };
 
 /** Słowa oznaczające obiekt, a nie miejscowość. */
@@ -172,16 +186,19 @@ const FACILITY_RE =
 /** Człony z ulicą/adresem. */
 const STREET_RE = /\b(street|avenue|ave|road|rd|blvd|boulevard|drive|lane|aleja|plac)\b/;
 
-/** Wskazówki „miejscowość obok”: parafia, gmina, „k.”, „koło”. Grupa 1 = rodzaj, grupa 2 = nazwa kotwicy. Przed słowem wymagany początek albo spacja, bo `\b` w JS nie rozumie polskich liter. */
-const HINT_RE = /(?:^|\s)(par|parafia|parafii|gm|gmina|gminy|k|kolo|koło|obok|pow|powiat|landkreis|kreis)\s+(.+)$/i;
+/** Wskazówki „miejscowość obok”: parafia, gmina, „k.”, „koło”, „pod”. Grupa 1 = rodzaj, grupa 2 = nazwa kotwicy. Przed słowem wymagany początek albo spacja, bo `\b` w JS nie rozumie polskich liter. */
+const HINT_RE = /(?:^|\s)(par|parafia|parafii|gm|gmina|gminy|k|kolo|koło|obok|pod|pow|powiat|landkreis|kreis)\s+(.+)$/i;
+
+/** Nawias ze wskazówką: parafia, gmina, filia albo miejscowość „obok” („Leopoldowo ( pod Wieńcem )”). Inne nawiasy to notatki. */
+const HINT_PAREN_RE = /(^|\s)(par|parafia|gm|gmina|filia|filiał)\b|(^|\s)(pod|k\.|k\/|kolo|koło|obok)\s/i;
 
 /** Człon kontekstowy (powiat, Landkreis): nie szukamy go jako miejscowości. */
 const CONTEXT_ONLY_RE = /^(pow|powiat|landkreis|kreis|regierungsbezirk|okreg|gubernia)\b/;
 
 function cleanRaw(raw: string): string {
   return raw
-    // Nawias z parafią lub gminą to wskazówka („Rzeżewo (par. ewang. Chodecz)”), każdy inny nawias to notatka („(H: 6.oo)”).
-    .replace(/\(([^)]*)\)?/g, (_m, inner: string) => (/(^|\s)(par|parafia|gm|gmina|filia|filiał)\b/i.test(inner) ? `, ${inner}` : ' '))
+    // Nawias z parafią, gminą albo miejscowością „obok” to wskazówka („Rzeżewo (par. ewang. Chodecz)”, „Leopoldowo ( pod Wieńcem )”), każdy inny nawias to notatka („(H: 6.oo)”).
+    .replace(/\(([^)]*)\)?/g, (_m, inner: string) => (HINT_PAREN_RE.test(inner) ? `, ${inner}` : ' '))
     .replace(/(^|\s)(filiał|filia)\s+(ewang\.|ewangelicki\s+|kat\.|rz\.-kat\.)?\s*/gi, '$1par. ')
     .replace(/(^|\s)(par|parafia)\.?\s+(ewang\.|ewangelicka\s+|kat\.|rz\.-kat\.|katolicka\s+)\s*(?=\S)/gi, '$1par. ')
     .replace(/(^|\s)hrabstwo\s+([^,]+)/gi, '$1$2 County')
@@ -209,7 +226,7 @@ function lookupAdmin1(dict: AdminDict, norm: string, cc: string | null): AdminRe
 
 /** Rozbiera nazwę miejsca. Człony od końca to kontekst (kraj, region, hrabstwo); pozostałe to kandydaci na miejscowość. */
 export function parsePlaceName(raw: string, dict: AdminDict): ParsedPlace {
-  const out: ParsedPlace = { names: [], hints: [], countryCode: null, admin1: null, admin2: null, facilities: [] };
+  const out: ParsedPlace = { names: [], hints: [], near: [], countryCode: null, admin1: null, admin2: null, facilities: [], region: null };
   let segs = cleanRaw(raw)
     .split(/[,;]/)
     .map((s) => s.trim())
@@ -266,7 +283,8 @@ export function parsePlaceName(raw: string, dict: AdminDict): ParsedPlace {
       }
     }
     if (!out.admin2 && /\bcounty$/.test(n)) {
-      const refs = dict.admin2.get(n) ?? [];
+      // „La Porte County” w drzewie, „LaPorte County” w GeoNames.
+      const refs = dict.admin2.get(n) ?? dict.admin2.get(n.replace(/ county$/, '').replace(/ /g, '') + ' county') ?? [];
       const ref = refs.find((r) => (!out.admin1 || r.a1 === out.admin1.code) && (!out.countryCode || r.cc === out.countryCode));
       if (ref) {
         out.admin2 = ref;
@@ -274,8 +292,10 @@ export function parsePlaceName(raw: string, dict: AdminDict): ParsedPlace {
         continue;
       }
     }
-    if (REGION_COUNTRY[n]) {
-      out.countryCode ??= REGION_COUNTRY[n];
+    const area = REGION_AREAS[n];
+    if (area) {
+      out.countryCode ??= area.cc;
+      if (out.countryCode === area.cc) out.region ??= area;
       continue;
     }
     rest.unshift(seg);
@@ -298,8 +318,17 @@ export function parsePlaceName(raw: string, dict: AdminDict): ParsedPlace {
     if (m) {
       const kind = m[1].toLowerCase();
       const main = s2.slice(0, m.index).trim();
-      const hint = m[2].replace(/\.$/, '').trim();
-      if (hint && kind !== 'pow' && kind !== 'powiat') out.hints.push(hint);
+      // Dopisek po myślniku to notatka: „pod Wieńcem - tartak” → „Wieńcem”.
+      const hint = m[2].split(/\s+[-–]\s+/)[0].replace(/\.$/, '').trim();
+      if (!main && idx === 0 && kind === 'pod') {
+        // „Pod Lasem” jako cały pierwszy człon to nazwa przysiółka, nie wskazówka.
+        out.names.push(seg);
+        continue;
+      }
+      if (hint && kind !== 'pow' && kind !== 'powiat') {
+        out.hints.push(hint);
+        if (kind !== 'landkreis' && kind !== 'kreis') out.near.push(hint);
+      }
       if (!main) {
         // „parafia Branno” albo „par. Ruski Bród” jako pierwszy człon: miejscowość = siedziba parafii lub gminy.
         if (idx === 0 && hint && /^(par|parafia|parafii|gm|gmina)$/.test(kind)) out.names.push(hint);
@@ -315,5 +344,42 @@ export function parsePlaceName(raw: string, dict: AdminDict): ParsedPlace {
   }
   out.names = [...new Set(out.names)];
   out.hints = [...new Set(out.hints)].filter((h) => normalizeName(h) !== normalizeName(out.names[0] ?? ''));
+  out.near = out.near.filter((h) => out.hints.includes(h));
   return out;
+}
+
+/** Końcówki przypadków zależnych (dopełniacz po „k.”, „koło”, „obok”, narzędnik po „pod”) i ich zamienniki w mianowniku, na nazwach już znormalizowanych (bez polskich znaków). Reguły są zgrubne: każdy wariant i tak musi istnieć w GeoNames. */
+const CASE_ENDINGS: Array<[RegExp, string]> = [
+  [/kiem$/, 'ek'], // Włocławkiem → Włocławek
+  [/ka$/, 'ek'], // Włocławka → Włocławek
+  [/ncem$/, 'niec'], // Wieńcem → Wieniec
+  [/nca$/, 'niec'], // Wieńca → Wieniec
+  [/owem$/, 'ow'], // Radziejowem → Radziejów
+  [/owa$/, 'ow'], // Radziejowa → Radziejów
+  [/ewem$/, 'ew'], // Kazimierzewem → Kazimierzew
+  [/ewa$/, 'ew'], // Kazimierzewa → Kazimierzew
+  [/iem$/, ''], // Toruniem → Toruń
+  [/em$/, ''], // Kowalem → Kowal
+  [/ia$/, 'ie'], // Lubania → Lubanie
+  [/ia$/, ''], // Brześcia → Brześć, Torunia → Toruń
+  [/a$/, ''], // Kowala → Kowal
+  [/a$/, 'o'], // Lipna → Lipno
+  [/y$/, 'a'], // Nieszawy → Nieszawa
+  [/i$/, 'ia'], // Gdyni → Gdynia
+  [/iego$/, 'i'], // Kujawskiego → Kujawski
+  [/ego$/, 'y'], // Nowego → Nowy
+];
+
+/** Możliwe mianowniki nazwy w przypadku zależnym („Włocławka” → „wloclawek”), znormalizowane. Odmienia się każde słowo osobno („Brześcia Kujawskiego” → „brzesc kujawski”), więc wynik to iloczyn wariantów słów, najwyżej 24. */
+export function nominativeVariants(name: string): string[] {
+  const words = normalizeName(name).split(' ').filter(Boolean);
+  if (!words.length) return [];
+  let acc: string[] = [''];
+  for (const w of words) {
+    const forms = new Set([w]);
+    if (w.length >= 4) for (const [re, rep] of CASE_ENDINGS) if (re.test(w)) forms.add(w.replace(re, rep));
+    acc = acc.flatMap((a) => [...forms].map((f) => (a ? `${a} ${f}` : f))).slice(0, 24);
+  }
+  const self = words.join(' ');
+  return acc.filter((v) => v !== self);
 }

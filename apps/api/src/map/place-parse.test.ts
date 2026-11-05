@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeName, parsePlaceName, type AdminDict } from './place-parse';
+import { nominativeVariants, normalizeName, parsePlaceName, type AdminDict } from './place-parse';
 
 /** Minimalny słownik zamiast plików GeoNames. */
 function dict(): AdminDict {
@@ -20,6 +20,7 @@ function dict(): AdminDict {
     admin2: new Map([
       ['milwaukee county', [{ cc: 'US', a1: 'WI', a2: '079' }]],
       ['lake county', [{ cc: 'US', a1: 'IN', a2: '089' }, { cc: 'US', a1: 'IL', a2: '097' }]],
+      ['laporte county', [{ cc: 'US', a1: 'IN', a2: '091' }]],
     ]),
     usStates: new Map([
       ['pa', { cc: 'US', code: 'PA' }],
@@ -155,4 +156,63 @@ test('parse: a multi-word country is not split into a shorter country', () => {
   const p = parsePlaceName('Papua New Guinea', d);
   assert.equal(p.countryCode, 'PG');
   assert.deepEqual(p.names, []);
+});
+
+test('parse: "pod X" and "k. X" in brackets are hints, notes after a dash are dropped', () => {
+  const a = parsePlaceName('Leopoldowo ( pod Wieńcem )', dict());
+  assert.deepEqual(a.names, ['Leopoldowo']);
+  assert.deepEqual(a.hints, ['Wieńcem']);
+  assert.deepEqual(a.near, ['Wieńcem']);
+
+  const b = parsePlaceName('Leopoldowo ( pod Wieńcem - tartak )', dict());
+  assert.deepEqual(b.names, ['Leopoldowo']);
+  assert.deepEqual(b.hints, ['Wieńcem']);
+
+  const c = parsePlaceName('Leopoldowo k. Włocławka ( obecnie granice administracyjne Włocławka )', dict());
+  assert.deepEqual(c.names, ['Leopoldowo']);
+  assert.deepEqual(c.hints, ['Włocławka']);
+
+  assert.deepEqual(parsePlaceName('Lubanie (k. Nieszawy)', dict()).hints, ['Nieszawy']);
+  // „Pod Lasem” jako cała nazwa to przysiółek, nie wskazówka.
+  assert.deepEqual(parsePlaceName('Pod Lasem', dict()).names, ['Pod Lasem']);
+  assert.deepEqual(parsePlaceName('Podgórze', dict()).hints, []);
+});
+
+test('parse: comma segments are hints but not "near" hints', () => {
+  const g = parsePlaceName('Dolina, Włocławek', dict());
+  assert.deepEqual(g.hints, ['Włocławek']);
+  assert.deepEqual(g.near, []);
+  assert.deepEqual(parsePlaceName('Kijewo, parafia Branno', dict()).near, ['Branno']);
+});
+
+test('parse: historical region gives country and an approximate area', () => {
+  const p = parsePlaceName('Byczyna, Kujawy', dict());
+  assert.deepEqual(p.names, ['Byczyna']);
+  assert.equal(p.countryCode, 'PL');
+  assert.equal(p.region?.key, 'kujawy');
+  const w = parsePlaceName('Lipniki, gm. Berezne, pow. Kostopol, Wołyń', dict());
+  assert.equal(w.countryCode, 'UA');
+  assert.equal(w.region?.key, 'wolyn');
+  assert.deepEqual(w.hints, ['Berezne']);
+  // Kraina z innego kraju niż podany wprost nie daje obszaru.
+  assert.equal(parsePlaceName('Brzezie, Kujawy, Niemcy', dict()).region, null);
+});
+
+test('parse: US county written with a space that GeoNames joins', () => {
+  const p = parsePlaceName('Westville, La Porte County, Indiana, United States', dict());
+  assert.deepEqual(p.names, ['Westville']);
+  assert.deepEqual(p.admin2, { cc: 'US', a1: 'IN', a2: '091' });
+});
+
+test('nominativeVariants: genitive and instrumental forms of hints', () => {
+  assert.ok(nominativeVariants('Włocławka').includes('wloclawek'));
+  assert.ok(nominativeVariants('Wieńcem').includes('wieniec'));
+  assert.ok(nominativeVariants('Nieszawy').includes('nieszawa'));
+  assert.ok(nominativeVariants('Radziejowa').includes('radziejow'));
+  assert.ok(nominativeVariants('Kowala').includes('kowal'));
+  assert.ok(nominativeVariants('Szczecinka').includes('szczecinek'));
+  assert.ok(nominativeVariants('Brześcia Kujawskiego').includes('brzesc kujawski'));
+  // Forma wyjściowa nie jest powtarzana, krótkie słowa się nie odmieniają.
+  assert.ok(!nominativeVariants('Kowal').includes('kowal'));
+  assert.deepEqual(nominativeVariants('Bug'), []);
 });

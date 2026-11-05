@@ -2,7 +2,7 @@ import { createReadStream, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { MapPrecision } from '@rodno/shared';
-import { normalizeName, type AdminDict, type AdminRef, type ParsedPlace } from './place-parse';
+import { nominativeVariants, normalizeName, type AdminDict, type AdminRef, type ParsedPlace } from './place-parse';
 
 /**
  * Indeks GeoNames w pamięci, budowany z plików zrzutu (https://download.geonames.org/export/dump/) leżących lokalnie: pełne pliki krajów (`PL.txt`, `DE.txt`, `US.txt`: wszystkie wsie), `cities500.txt` dla reszty świata oraz `admin1CodesASCII.txt`, `admin2Codes.txt`, `countryInfo.txt`. Nic nie wychodzi do sieci: nazwy miejsc z drzewa porównujemy wyłącznie z tym indeksem.
@@ -35,8 +35,8 @@ export interface GeoMatch {
   lng: number;
   cc: string;
   precision: MapPrecision;
-  /** Skąd wynik: główna nazwa, dalszy człon, miejscowość „obok”, hrabstwo, region albo sam kraj. */
-  via: 'name' | 'fallback' | 'hint' | 'admin2' | 'admin1' | 'country';
+  /** Skąd wynik: główna nazwa, dalszy człon, miejscowość „obok”, hrabstwo, region, sam kraj albo dokładniejszy opis tej samej miejscowości w rodzinie (`twin`). */
+  via: 'name' | 'fallback' | 'hint' | 'admin2' | 'admin1' | 'country' | 'twin';
   /** Kilka podobnie prawdopodobnych miejscowości o tej nazwie, daleko od siebie: warto sprawdzić ręcznie. */
   ambiguous: boolean;
 }
@@ -45,15 +45,46 @@ export interface GeoMatch {
 export interface ResolveContext {
   prior?: Map<string, number>;
   home?: Map<string, { lat: number; lng: number }>;
+  /** Lokalny środek dla jednej nazwy, w podziale na kraje: mediana pewnych miejsc z wydarzeń osób (i ich najbliższej rodziny), które mają wydarzenie w tym miejscu. */
+  local?: Map<string, { lat: number; lng: number }>;
 }
 
-interface Point {
+/** Kotwica użyta przy ocenie jednej imienniczki: położenie, skala kary za odległość i kara za mniej prawdopodobną imienniczkę kotwicy. */
+interface AnchorPoint {
   lat: number;
   lng: number;
   cc: string;
+  kmPerPoint: number;
+  deficit: number;
 }
 
+/** Miejscowość „obok” wybrana jako kotwica, jej wiarygodne imienniczki w tym kraju (z karą względem najlepszej) i to, czy podano ją wprost („k.”, „pod”, parafia, gmina), a nie jako dalszy człon po przecinku. */
+interface Anchor {
+  e: GeoEntry;
+  all: Array<{ e: GeoEntry; deficit: number }>;
+  near: boolean;
+}
+
+/** Kotwica dla danej imienniczki albo null, gdy jej nie ma. */
+type AnchorOf = ((e: GeoEntry) => AnchorPoint | null) | null;
+
 const KEEP_ADMIN = new Set(['ADM1', 'ADM2', 'PCLI']);
+
+/** Miejscowość dalej od kotwicy podanej wprost („k.”, „pod”, parafia, gmina) to inna miejscowość o tej samej nazwie: wtedy lepiej postawić punkt w kotwicy. Parafie i gminy mają kilkanaście km średnicy. */
+const NEAR_ANCHOR_KM = 30;
+/** To samo dla dalszego członu po przecinku („Dolina, Włocławek”), który bywa miastem powiatowym, więc z większym zapasem. */
+const COMMA_ANCHOR_KM = 60;
+/** Imienniczka kotwicy, która leży tak daleko od miejsc rodziny, że przegrywa z najbliższą o więcej punktów, nie jest brana pod uwagę („par. Wieniec” to Wieniec na Kujawach, nie pod Elblągiem). */
+const ANCHOR_MAX_DEFICIT = 3;
+
+/** Kara za odległość od lokalnego środka rośnie o 1 pkt na tyle km. */
+const LOCAL_KM_PER_POINT = 40;
+
+/** Górny limit kary od lokalnego środka zależy od wielkości miejscowości: wieś daleko od miejsc rodziny prawie nie ma szans, a duże miasto (Kraków, Chicago) karzemy jak dotąd najwyżej 2 pkt, bo ludzie się przeprowadzają. */
+function localCap(pop: number): number {
+  return Math.min(8, Math.max(2, 8 - 1.2 * Math.log10(pop + 1)));
+}
+
 const LATIN_RE = /^[\p{Script=Latin}\s0-9'’.()-]+$/u;
 
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -229,6 +260,11 @@ export class GeoNamesIndex {
       const c = this.a1Centroid.get(`${p.admin1.cc}.${p.admin1.code}`);
       if (c) return { gazetteerId: `${p.admin1.cc}.${p.admin1.code}`, matched: `${p.admin1.cc}.${p.admin1.code}`, ...c, cc: p.admin1.cc, precision: 'region', via: 'admin1', ambiguous: false };
     }
+    if (p.region) {
+      // Sama kraina („Wołyń”, „Kujawy”): środek jej przybliżonego obszaru zamiast środka kraju.
+      const r = p.region;
+      return { gazetteerId: `region:${r.key}`, matched: r.key, lat: r.lat, lng: r.lng, cc: r.cc, precision: 'region', via: 'admin1', ambiguous: false };
+    }
     if (p.countryCode) {
       const e = this.pcli.get(p.countryCode);
       if (e) return { ...this.toMatch(e, 'country'), via: 'country', ambiguous: false };
@@ -259,7 +295,7 @@ export class GeoNamesIndex {
     return hits;
   }
 
-  private score(h: Hit, p: ParsedPlace, anchor: Point | null, ctx: ResolveContext): number {
+  private score(h: Hit, p: ParsedPlace, anchor: AnchorPoint | null, ctx: ResolveContext): number {
     const { e } = h;
     let s = h.alt ? 0 : 1.5;
     if (e.fcode === 'PPLX') s -= 3;
@@ -267,20 +303,40 @@ export class GeoNamesIndex {
     s += Math.log10(e.pop + 1) * 0.8;
     if (p.admin2 && e.a1 === p.admin2.a1 && e.a2 === p.admin2.a2) s += 4;
     if (!p.countryCode) s += ctx.prior?.get(e.cc) ?? 0;
-    if (anchor && anchor.cc === e.cc) s -= distanceKm(anchor, e) / 15;
+    if (anchor && anchor.cc === e.cc) s -= distanceKm(anchor, e) / anchor.kmPerPoint + anchor.deficit;
     else {
       const home = ctx.home?.get(e.cc);
-      // Kara za odległość od „środka” rodziny jest ograniczona, żeby duże miasto (St. Louis) nie przegrało z dalekim imiennikiem.
-      // Kraj bez żadnej pewnej miejscowości w drzewie dostaje karę jak najdalsze miejsce w znanym kraju.
+      // Kara za odległość od „środka” rodziny jest ograniczona, żeby duże miasto (St. Louis) nie przegrało z dalekim imiennikiem. Kraj bez żadnej pewnej miejscowości w drzewie dostaje karę jak najdalsze miejsce w znanym kraju.
       if (home) s -= Math.min(2, distanceKm(home, e) / 100);
       else if (ctx.home?.size) s -= 2;
     }
+    // Kraina historyczna („Byczyna, Kujawy”): poza jej przybliżonym obszarem kara rośnie z odległością.
+    if (p.region && p.region.cc === e.cc) s -= Math.max(0, distanceKm(p.region, e) - p.region.radiusKm) / 25;
     return s;
   }
 
-  private best(hits: Hit[], p: ParsedPlace, anchor: Point | null, ctx: ResolveContext): { e: GeoEntry; ambiguous: boolean } | null {
+  /**
+   * Kara za odległość od lokalnego środka (miejsca tych samych osób i ich rodziny), liczona względem najbliższej imienniczki w tym samym kraju. Rozstrzyga tylko wybór spośród miejscowości jednego kraju: wybór kraju zostaje przy dotychczasowych regułach (udział krajów w drzewie, środek rodziny), więc wieś blisko rodziny wygrywa z większą imienniczką na drugim końcu Polski, a „Włodzimierz” nie ucieka do Rosji tylko dlatego, że polska imienniczka leży 150 km od Kujaw. Hrabstwo podane wprost jest pewniejsze od kontekstu rodziny, więc wtedy kary nie ma.
+   */
+  private localPenalties(entries: GeoEntry[], p: ParsedPlace, anchorOf: AnchorOf, ctx: ResolveContext): number[] {
+    if (!ctx.local?.size || p.admin2) return entries.map(() => 0);
+    const raw = entries.map((e) => {
+      const local = ctx.local!.get(e.cc);
+      if (!local || anchorOf?.(e)) return null;
+      return Math.min(localCap(e.pop), distanceKm(local, e) / LOCAL_KM_PER_POINT);
+    });
+    const minByCc = new Map<string, number>();
+    entries.forEach((e, i) => {
+      const r = raw[i];
+      if (r !== null) minByCc.set(e.cc, Math.min(r, minByCc.get(e.cc) ?? Infinity));
+    });
+    return entries.map((e, i) => (raw[i] === null ? 0 : raw[i]! - minByCc.get(e.cc)!));
+  }
+
+  private best(hits: Hit[], p: ParsedPlace, anchorOf: AnchorOf, ctx: ResolveContext): { e: GeoEntry; ambiguous: boolean } | null {
     if (!hits.length) return null;
-    const scored = hits.map((h) => ({ h, s: this.score(h, p, anchor, ctx) })).sort((a, b) => b.s - a.s);
+    const local = this.localPenalties(hits.map((h) => h.e), p, anchorOf, ctx);
+    const scored = hits.map((h, i) => ({ h, s: this.score(h, p, anchorOf?.(h.e) ?? null, ctx) - local[i] })).sort((a, b) => b.s - a.s);
     const top = scored[0];
     const rival = scored.find((x) => x.h.e.id !== top.h.e.id && distanceKm(x.h.e, top.h.e) > 25);
     return { e: top.h.e, ambiguous: !!rival && top.s - rival.s < 0.75 };
@@ -292,16 +348,32 @@ export class GeoNamesIndex {
     return hits.filter((h) => (ctx.prior!.get(h.e.cc) ?? 0) >= 0.1 || h.e.pop >= 50_000);
   }
 
-  /** Kotwica: pierwsza wskazówka (parafia, gmina, „k.”, dalszy człon), którą da się znaleźć. */
-  private anchorFor(p: ParsedPlace, ctx: ResolveContext): { e: GeoEntry } | null {
+  /** Kotwica: pierwsza wskazówka (parafia, gmina, „k.”, „pod”, dalszy człon), którą da się znaleźć. Wskazówka bywa odmieniona („k. Włocławka”, „pod Wieńcem”), więc gdy nazwy nie ma w indeksie, próbujemy mianowników. Zwracamy też wszystkie imienniczki kotwicy, bo przy popularnej nazwie („par. Dąbie”) właściwą wskazuje dopiero sama miejscowość. */
+  private anchorFor(p: ParsedPlace, ctx: ResolveContext): Anchor | null {
     for (const hint of p.hints) {
-      const b = this.best(this.dropRareCountries(this.candidates(hint, p), p, ctx), p, null, ctx);
-      if (b && b.e.fclass === 'P') return { e: b.e };
+      const near = p.near.includes(hint);
+      for (const form of [hint, ...nominativeVariants(hint)]) {
+        const hits = this.dropRareCountries(this.candidates(form, p), p, ctx);
+        if (!hits.length) continue;
+        const b = this.best(hits, p, null, ctx);
+        if (!b || b.e.fclass !== 'P') continue;
+        // Wiarygodność imienniczek kotwicy mierzymy tylko odległością od miejsc rodziny (bez populacji, bo dawna parafia bywa dziś dzielnicą miasta: PPLX). Bez lokalnego środka wszystkie są równie dobre i rozstrzyga sama miejscowość.
+        const same = hits.map((h) => h.e).filter((e) => e.fclass === 'P' && e.cc === b.e.cc);
+        const deficit = this.localPenalties(same, { ...p, admin2: null }, null, ctx);
+        const all = same.map((e, i) => ({ e, deficit: deficit[i] })).filter((a) => a.deficit <= ANCHOR_MAX_DEFICIT);
+        return { e: b.e, all, near };
+      }
     }
     return null;
   }
 
-  private pickPlace(name: string, p: ParsedPlace, anchor: { e: GeoEntry } | null, ctx: ResolveContext): Omit<GeoMatch, 'via'> | null {
+  /** Jak daleko od kotwicy może leżeć miejscowość. Dalszy człon po przecinku bywa nazwą prowincji, która jest też jej stolicą („Trois-Rivières, Québec”), więc stolic regionów i krajów nie traktujemy wtedy jak miejscowości obok. */
+  private anchorLimit(a: Anchor): number {
+    if (a.near) return NEAR_ANCHOR_KM;
+    return a.e.fcode === 'PPLA' || a.e.fcode === 'PPLC' ? Infinity : COMMA_ANCHOR_KM;
+  }
+
+  private pickPlace(name: string, p: ParsedPlace, anchor: Anchor | null, ctx: ResolveContext): Omit<GeoMatch, 'via'> | null {
     let hits = this.candidates(name, p);
     // Kotwica (parafia, gmina, miasto obok) wyznacza kraj, gdy nazwa go nie podaje: „Dolina, Włocławek” to nie Dolina we Włoszech.
     if (anchor && !p.countryCode) {
@@ -309,7 +381,33 @@ export class GeoNamesIndex {
       if (same.length) hits = same;
     }
     if (!anchor) hits = this.dropRareCountries(hits, p, ctx);
-    const b = this.best(hits, p, anchor?.e ?? null, ctx);
+    let anchorOf: AnchorOf = null;
+    if (anchor) {
+      // Kotwica podana wprost wiąże mocniej (1 pkt na 8 km) niż dalszy człon po przecinku (1 pkt na 15 km).
+      const kmPerPoint = anchor.near ? 8 : 15;
+      const limit = this.anchorLimit(anchor);
+      // Każdą imienniczkę mierzymy od najlepiej pasującej imienniczki kotwicy: „Kąkowa Wola par. Dąbie” to Dąbie obok Kąkowej Woli, nie największe Dąbie. Miejscowość dalej od wszystkich imienniczek kotwicy to inna miejscowość („Leopoldowo (pod Wieńcem)”: jedyne Leopoldowo w GeoNames leży 200 km dalej).
+      const cache = new Map<number, AnchorPoint | null>();
+      const nearest = (e: GeoEntry): AnchorPoint | null => {
+        if (e.cc !== anchor.e.cc) return null;
+        const hit = cache.get(e.id);
+        if (hit !== undefined) return hit;
+        let bestA: AnchorPoint | null = null;
+        let bestCost = Infinity;
+        for (const a of anchor.all) {
+          const d = distanceKm(a.e, e);
+          const cost = d / kmPerPoint + a.deficit;
+          if (d <= limit && cost < bestCost) [bestA, bestCost] = [{ lat: a.e.lat, lng: a.e.lng, cc: a.e.cc, kmPerPoint, deficit: a.deficit }, cost];
+        }
+        cache.set(e.id, bestA);
+        return bestA;
+      };
+      hits = hits.filter((h) => h.e.cc !== anchor.e.cc || nearest(h.e));
+      // Gdy nic nie zostanie, wynik da kotwica.
+      if (!hits.length) return null;
+      anchorOf = nearest;
+    }
+    const b = this.best(hits, p, anchorOf, ctx);
     if (!b) return null;
     return { ...this.toMatch(b.e, b.e.fclass === 'P' ? 'place' : 'region'), ambiguous: b.ambiguous };
   }

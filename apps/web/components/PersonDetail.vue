@@ -444,6 +444,20 @@ watch(() => props.individualId, () => (brokenLogos.value = new Set()));
 
       <!-- TRYB PODGLĄDU: bio + doświadczenie + oś czasu -->
       <div v-else class="flex-1 space-y-6 overflow-y-auto p-5">
+        <!-- osoba-hipoteza: uzasadnienie i sposób weryfikacji, nad notą biograficzną -->
+        <section
+          v-if="data.hypothesis"
+          class="flex gap-3 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 p-3.5"
+          role="note"
+        >
+          <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-white shadow-sm">?</span>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-amber-800">{{ $t('person.hypothesisTitle') }}</h3>
+            <p class="mb-2 text-xs text-amber-700">{{ $t('person.hypothesisLead') }}</p>
+            <CommonRichText :text="data.hypothesis" class="text-sm leading-relaxed text-amber-950" />
+          </div>
+        </section>
+
         <!-- nota biograficzna -->
         <section v-if="data.bio">
           <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{{ $t('person.sectionAbout') }}</h3>

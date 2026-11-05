@@ -53,6 +53,7 @@ function pick(p: PersonCard) {
       >
         <span class="font-medium text-slate-700">{{ p.name }}</span>
         <span v-if="p.lifespan" class="ml-1.5 text-xs text-slate-400">{{ p.lifespan }}</span>
+        <span v-if="p.hypothesis" class="ml-1.5 shrink-0 rounded-full border border-dashed border-amber-400 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-700" :title="p.hypothesis">{{ $t('tree.hypothesisBadge') }}</span>
       </li>
     </ul>
   </div>

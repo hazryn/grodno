@@ -20,6 +20,7 @@ const emit = defineEmits<{
 }>();
 
 const { canEdit } = useAuth();
+const { t } = useI18n();
 const viewport = ref<HTMLElement | null>(null);
 const scale = ref(1);
 const tx = ref(0);
@@ -143,9 +144,17 @@ function initials(card: PersonCard): string {
 }
 
 function sexClasses(card: PersonCard): string {
-  if (card.sex === 'M') return 'border-sky-300 bg-sky-50';
-  if (card.sex === 'F') return 'border-pink-300 bg-pink-50';
-  return 'border-slate-300 bg-slate-50';
+  const bg = card.sex === 'M' ? 'bg-sky-50' : card.sex === 'F' ? 'bg-pink-50' : 'bg-slate-50';
+  // osoba-hipoteza: gruba przerywana ramka w kolorze bursztynu zamiast zwykłej ramki płci
+  if (card.hypothesis) return `${bg} border-2 border-dashed border-amber-500`;
+  const border = card.sex === 'M' ? 'border-sky-300' : card.sex === 'F' ? 'border-pink-300' : 'border-slate-300';
+  return `${bg} border ${border}`;
+}
+/** Tooltip znaczka „?”: tekst hipotezy skrócony do ok. 300 znaków. */
+function hypothesisTip(card: PersonCard): string {
+  const text = (card.hypothesis ?? '').trim();
+  const short = text.length > 300 ? `${text.slice(0, 300).trimEnd()}…` : text;
+  return `${t('tree.hypothesis')}: ${short}`;
 }
 function avatarClasses(card: PersonCard): string {
   if (card.sex === 'M') return 'bg-sky-200 text-sky-800';
@@ -229,8 +238,18 @@ function roleRing(node: PositionedNode): string {
           </svg>
         </button>
 
+        <!-- osoba-hipoteza: znaczek „?” na lewym górnym rogu kafelka (poza obcięciem), tooltip z uzasadnieniem, klik otwiera osobę -->
+        <button
+          v-if="node.card.hypothesis"
+          class="absolute -left-2 -top-2 z-20 flex h-5 w-5 cursor-help items-center justify-center rounded-full bg-amber-500 text-[11px] font-bold leading-none text-white shadow ring-2 ring-white transition hover:bg-amber-600"
+          :title="hypothesisTip(node.card)"
+          :aria-label="hypothesisTip(node.card)"
+          @click.stop="emit('select', node.card.id)"
+          @dblclick.stop
+        >?</button>
+
         <div
-          class="group relative flex h-full cursor-pointer items-center gap-2 overflow-hidden rounded-xl border px-2.5 py-1.5 transition hover:shadow-md"
+          class="group relative flex h-full cursor-pointer items-center gap-2 overflow-hidden rounded-xl px-2.5 py-1.5 transition hover:shadow-md"
           :class="[sexClasses(node.card), roleRing(node)]"
           @click="emit('select', node.card.id)"
           @dblclick="emit('recenter', node.card.id)"

@@ -183,7 +183,9 @@
     "toastAddParentMother": "Mutter hinzufügen für „{name}”: Bearbeitung in Phase 2.",
     "toastAddRelative": "{label} (für „{name}”): Bearbeitung in Phase 2.",
     "sources": "Quellen",
-    "map": "Karte"
+    "map": "Karte",
+    "hypothesis": "Hypothese",
+    "hypothesisBadge": "Hypothese"
   },
   "admin": {
     "title": "Konten",
@@ -320,7 +322,9 @@
       "trashed": "Person in den Papierkorb verschoben.",
       "error": "Änderung konnte nicht gespeichert werden."
     },
-    "errorLoad": "Person konnte nicht geladen werden."
+    "errorLoad": "Person konnte nicht geladen werden.",
+    "hypothesisTitle": "Hypothese",
+    "hypothesisLead": "Der Platz dieser Person im Stammbaum ist noch nicht bestätigt."
   },
   "editForm": {
     "firstName": "Vorname",
@@ -346,7 +350,10 @@
     "save": "Speichern",
     "saving": "Wird gespeichert…",
     "success": "Personendaten gespeichert.",
-    "error": "Speichern fehlgeschlagen."
+    "error": "Speichern fehlgeschlagen.",
+    "hypothesis": "Hypothese",
+    "hypothesisPlaceholder": "Z. B. wahrscheinlich Gottfrieds Eltern: passendes Alter, derselbe Ort, wiederkehrende Vornamen; im Sterbeeintrag zu bestätigen.",
+    "hypothesisHint": "Warum diese Person im Stammbaum steht und wie man es überprüft. Leer = bestätigte Person."
   },
   "marriages": {
     "title": "Ehen und Beziehungen",

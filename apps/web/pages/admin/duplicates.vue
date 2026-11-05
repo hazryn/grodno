@@ -85,7 +85,10 @@ const sub = (c: PersonCard) => [c.lifespan, c.birthplaceFull || c.birthplace].fi
                 {{ (c.name || '?').charAt(0) }}
               </span>
               <span class="min-w-0">
-                <span class="block truncate text-sm font-medium text-slate-800">{{ c.displayName || c.name }}</span>
+                <span class="flex items-center gap-1.5">
+                  <span class="truncate text-sm font-medium text-slate-800">{{ c.displayName || c.name }}</span>
+                  <span v-if="c.hypothesis" class="shrink-0 rounded-full border border-dashed border-amber-400 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-700" :title="c.hypothesis">{{ $t('tree.hypothesisBadge') }}</span>
+                </span>
                 <span class="block truncate text-xs text-slate-500">{{ sub(c) || '-' }}</span>
                 <span v-if="c.xref" class="block text-[10px] text-slate-400">GEDCOM {{ c.xref }}</span>
               </span>

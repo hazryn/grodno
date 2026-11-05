@@ -183,7 +183,9 @@
     "toastAddParentMother": "Adding mother for “{name}”: editing in phase 2.",
     "toastAddRelative": "{label} (for “{name}”): editing in phase 2.",
     "sources": "Sources",
-    "map": "Map"
+    "map": "Map",
+    "hypothesis": "Hypothesis",
+    "hypothesisBadge": "hypothesis"
   },
   "admin": {
     "title": "Accounts",
@@ -320,7 +322,9 @@
       "trashed": "Person moved to trash.",
       "error": "Could not save the change."
     },
-    "errorLoad": "Could not load the person."
+    "errorLoad": "Could not load the person.",
+    "hypothesisTitle": "Hypothesis",
+    "hypothesisLead": "This person's place in the tree is not confirmed yet."
   },
   "editForm": {
     "firstName": "First name",
@@ -346,7 +350,10 @@
     "save": "Save",
     "saving": "Saving…",
     "success": "Person details saved.",
-    "error": "Couldn't save."
+    "error": "Couldn't save.",
+    "hypothesis": "Hypothesis",
+    "hypothesisPlaceholder": "E.g. probably Gottfried's parents: matching age, same village, recurring given names; to be confirmed in the death record.",
+    "hypothesisHint": "Why this person is in the tree and how to verify it. Empty = confirmed person."
   },
   "marriages": {
     "title": "Marriages and relationships",

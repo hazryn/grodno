@@ -243,6 +243,8 @@ export interface IndividualDto {
   docPhotoUrl?: string | null;
   /** Notka biograficzna (wolny tekst). */
   bio: string | null;
+  /** Osoba-hipoteza: null = osoba pewna; tekst = dlaczego osoba jest w drzewie i jak to zweryfikować. */
+  hypothesis: string | null;
   /** Kontakt / social. E-maili może być wiele. */
   linkedinUrl: string | null;
   xUrl: string | null;

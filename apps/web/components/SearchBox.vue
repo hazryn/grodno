@@ -76,7 +76,10 @@ function pick(id: string) {
       >
         <ChatAvatar :photo-url="r.photoUrl" :name="r.displayName || r.name" :sex="r.sex" />
         <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm font-medium text-slate-700">{{ r.displayName || r.name }}</span>
+          <span class="flex items-center gap-1.5">
+            <span class="truncate text-sm font-medium text-slate-700">{{ r.displayName || r.name }}</span>
+            <span v-if="r.hypothesis" class="shrink-0 rounded-full border border-dashed border-amber-400 bg-amber-50 px-1.5 text-[10px] font-medium leading-4 text-amber-700" :title="r.hypothesis">{{ $t('tree.hypothesisBadge') }}</span>
+          </span>
           <span v-if="r.lifespan" class="block truncate text-xs text-slate-500">{{ r.lifespan }}</span>
           <span v-if="r.birthplace" class="block truncate text-[11px] text-slate-400">⌖ {{ r.birthplace }}</span>
         </span>

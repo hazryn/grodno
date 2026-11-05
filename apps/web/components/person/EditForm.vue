@@ -22,6 +22,7 @@ const marriedSurnames = ref<string[]>(
 );
 const sex = ref<Sex>(props.person.sex);
 const bio = ref(props.person.bio ?? '');
+const hypothesis = ref(props.person.hypothesis ?? '');
 const facebookUrl = ref(props.person.facebookUrl ?? '');
 const linkedinUrl = ref(props.person.linkedinUrl ?? '');
 const xUrl = ref(props.person.xUrl ?? '');
@@ -82,7 +83,7 @@ async function save() {
         const s = ms.trim();
         if (s) names.push({ type: 'married', given: g || null, surname: s, full: `${g} ${s}`.trim() });
       }
-      patch = { names, sex: sex.value, bio: bio.value.trim() || null };
+      patch = { names, sex: sex.value, bio: bio.value.trim() || null, hypothesis: hypothesis.value.trim() || null };
     } else {
       patch = {
         facebookUrl: facebookUrl.value.trim() || null,
@@ -151,6 +152,22 @@ async function save() {
         <span class="mb-1 block text-xs font-medium text-slate-500">{{ $t('editForm.bio') }}</span>
         <textarea v-model="bio" rows="5" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
         <span class="mt-1 block text-xs text-slate-400">{{ $t('editForm.bioHint') }}</span>
+      </label>
+
+      <!-- osoba-hipoteza: niepuste pole = przerywana ramka i „?” na kafelku drzewa -->
+      <label class="block">
+        <span class="mb-1 flex items-center gap-1.5 text-xs font-medium text-amber-700">
+          <span class="flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white">?</span>
+          {{ $t('editForm.hypothesis') }}
+        </span>
+        <textarea
+          v-model="hypothesis"
+          rows="3"
+          :placeholder="$t('editForm.hypothesisPlaceholder')"
+          class="w-full rounded-lg border px-3 py-2 text-sm"
+          :class="hypothesis.trim() ? 'border-dashed border-amber-400 bg-amber-50/40' : 'border-slate-200'"
+        />
+        <span class="mt-1 block text-xs text-slate-400">{{ $t('editForm.hypothesisHint') }}</span>
       </label>
     </template>
 

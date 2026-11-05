@@ -79,6 +79,8 @@ export interface IndividualPatch {
   names?: PersonName[];
   sex?: Sex;
   bio?: string | null;
+  /** Osoba-hipoteza: uzasadnienie; null = osoba potwierdzona. */
+  hypothesis?: string | null;
   linkedinUrl?: string | null;
   xUrl?: string | null;
   facebookUrl?: string | null;

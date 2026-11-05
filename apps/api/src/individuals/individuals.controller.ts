@@ -154,7 +154,7 @@ export class IndividualsController {
 
   /* ----------------------------------- zapis ----------------------------------- */
 
-  /** Edycja danych podstawowych (imię/nazwisko, płeć, bio, sociale, e-maile). */
+  /** Edycja danych podstawowych (imię/nazwisko, płeć, bio, hipoteza, sociale, e-maile). */
   @Patch(':id')
   update(
     @Param('id', new ParseUUIDPipe()) id: string,

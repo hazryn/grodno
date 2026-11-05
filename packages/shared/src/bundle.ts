@@ -45,6 +45,8 @@ export interface PersonCard {
   isLiving: boolean;
   /** Czy osoba ma aktywne konto w aplikacji → znacznik na drzewie + czat z poziomu drzewa. */
   hasAccount: boolean;
+  /** Osoba-hipoteza: null = osoba pewna; tekst = dlaczego jest w drzewie i jak to zweryfikować (przerywana ramka i „?” na kafelku). */
+  hypothesis: string | null;
 }
 
 /** Jedna osoba + jeden skok relacji. */

@@ -80,6 +80,10 @@ export class Individual {
   @Column({ type: 'text', nullable: true })
   bio: string | null;
 
+  /** Osoba-hipoteza: NULL = osoba pewna; tekst = miejsce osoby w drzewie jest tylko hipotezą (dlaczego i jak to zweryfikować). */
+  @Column({ type: 'text', nullable: true })
+  hypothesis: string | null;
+
   /** Kontakt / social (z GEDCOM: _LINKEDIN, _X/_TWITTER, EMAIL). */
   @Column({ type: 'varchar', nullable: true })
   linkedinUrl: string | null;

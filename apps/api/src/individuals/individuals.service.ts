@@ -51,6 +51,8 @@ export interface UpdateIndividualInput {
   names?: Individual['names'];
   sex?: Sex;
   bio?: string | null;
+  /** Osoba-hipoteza: tekst uzasadnienia; pusty lub null = osoba potwierdzona. */
+  hypothesis?: string | null;
   linkedinUrl?: string | null;
   xUrl?: string | null;
   facebookUrl?: string | null;
@@ -123,6 +125,7 @@ export class IndividualsService {
       isLiving: indi.isLiving,
       hasAccount: false, // uzupełniane wsadowo w decorateCards (jedno zapytanie na payload)
       docPhotoUrl: null, // j.w.: skan aktu / zdjęcie z galerii, gdy brak avatara
+      hypothesis: indi.hypothesis ?? null,
     };
   }
 
@@ -542,6 +545,7 @@ export class IndividualsService {
       photoUrl: this.media.presign(indi.photoUrl),
       docPhotoUrl: indi.photoUrl ? null : this.media.presign((await this.firstMediaKeys([id])).get(id)),
       bio: indi.bio ?? null,
+      hypothesis: indi.hypothesis ?? null,
       linkedinUrl: indi.linkedinUrl,
       xUrl: indi.xUrl,
       facebookUrl: indi.facebookUrl,
@@ -646,6 +650,7 @@ export class IndividualsService {
     }
     if (input.sex !== undefined) indi.sex = input.sex;
     if (input.bio !== undefined) indi.bio = input.bio;
+    if (input.hypothesis !== undefined) indi.hypothesis = input.hypothesis?.trim() || null;
     if (input.linkedinUrl !== undefined) indi.linkedinUrl = input.linkedinUrl;
     if (input.xUrl !== undefined) indi.xUrl = input.xUrl;
     if (input.facebookUrl !== undefined) indi.facebookUrl = input.facebookUrl;

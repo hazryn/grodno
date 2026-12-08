@@ -2,7 +2,7 @@
 # Porty 52+ (bez konfliktów): web 5200, API 5201, Postgres 5202.
 # (Sam Postgres do pracy z `pnpm dev`:  docker compose up -d postgres)
 services:
-  # PostgreSQL 19 jak na nexusie. Od wersji 18 obraz trzyma dane w podkatalogu wersji (`/var/lib/postgresql/19/docker`), więc wolumen montujemy o poziom wyżej. Dane przeniesione 2026-12-08 zrzutem z poprzedniego wolumenu (`rodno_rodno-pgdata`), który został na wszelki wypadek.
+  # PostgreSQL 19 jak na nexusie. Od wersji 18 obraz trzyma dane w podkatalogu wersji (`/var/lib/postgresql/19/docker`), więc wolumen montujemy o poziom wyżej. Dane przeniesione 2026-12-08 zrzutem z poprzedniego wolumenu (PostgreSQL 16).
   postgres:
     image: postgres:19-alpine
     container_name: rodno-postgres

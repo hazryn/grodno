@@ -2,8 +2,9 @@
 # Porty 52+ (bez konfliktów): web 5200, API 5201, Postgres 5202.
 # (Sam Postgres do pracy z `pnpm dev`:  docker compose up -d postgres)
 services:
+  # PostgreSQL 19 jak na nexusie. Od wersji 18 obraz trzyma dane w podkatalogu wersji (`/var/lib/postgresql/19/docker`), więc wolumen montujemy o poziom wyżej. Dane przeniesione 2026-12-08 zrzutem z poprzedniego wolumenu (`rodno_rodno-pgdata`), który został na wszelki wypadek.
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: rodno-postgres
     restart: unless-stopped
     environment:
@@ -13,7 +14,7 @@ services:
     ports:
       - "5202:5432"
     volumes:
-      - rodno-pgdata:/var/lib/postgresql/data
+      - rodno-pgdata-pg19:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U rodno -d rodno"]
       interval: 5s
@@ -160,5 +161,5 @@ services:
     restart: "no"
 
 volumes:
-  rodno-pgdata:
+  rodno-pgdata-pg19:
   rodno-minio:
